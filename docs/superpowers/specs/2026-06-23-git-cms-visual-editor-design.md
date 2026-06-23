@@ -558,6 +558,28 @@ error and re-fetch; last-write-wins on retry. (Merge/rebase assistance and edito
 out of scope, §7.) The local working store being per-browser is intentional — like a working tree,
 pending changes don't follow you across devices until published.
 
+## 6.3 Validation & error UX
+
+- **Live, inline validation.** Fields validate on edit (debounced) against their Zod schema +
+  `required`; errors render inline at the field. Block content fields surface errors **both** in the
+  sidebar **and** on the offending block in the canvas (highlight + message).
+- **Invalid docs are flagged in the pending indicator** (§6.2) with a distinct error state, so the
+  user sees that a *non-open* document is broken.
+- **Publish is blocked while any pending document is invalid.** Because Publish commits the whole
+  working set, attempting it lists the offending documents (and jumps to their bad fields) instead
+  of committing. Never commit broken content.
+- **Per-locale:** each locale's document validates independently (document-per-locale, §6).
+- v1 has a single severity (error). Non-blocking *warnings* are deferred.
+
+## 6.4 List view (`multiple` collections) — v1 essentials
+
+- **Create** (stages a new item into the working set), **search** (configured fields), **sort**
+  (configured/sortable columns), and **pagination**.
+- **Status badge** per row (draft/published) plus a pending-change marker.
+- **Per-row actions:** edit, **delete** (stages a deletion), **duplicate** (stages a new item).
+- All list mutations are **pending until Publish** (§6.2), consistent with document edits.
+- **Deferred to later:** bulk/multi-select actions and manual drag-reordering of items.
+
 ## 7. Git & adapters
 
 - **Adapter interface** (`@quoin/core`): `list`, `read`, `write`, `delete`, `uploadMedia` (exact surface defined in the adapter spec). Designed for **direct commit + optional drafts**; no branch/PR semantics in v1.
