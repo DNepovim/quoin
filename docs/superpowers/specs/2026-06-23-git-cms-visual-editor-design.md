@@ -62,6 +62,10 @@ quoin/                                  (our product repo)
     adapter-github/ @quoin/adapter-github  GitHub adapter — client half + server half
     server/      @quoin/server          mountable backend handlers (auth + adapter server half)
     cli/         @quoin/cli             scaffolding, codegen (dry-render + config extraction)
+  packages/config/                       shared, publishable config packages (also for end users):
+    tsconfig/        @quoin/tsconfig         tsconfig bases (base.json, react.json, astro.json)
+    eslint-config/   @quoin/eslint-config    ESLint flat-config presets (base, react)
+    prettier-config/ @quoin/prettier-config  Prettier config
   apps/
     web/                                 the ONLY app — example Astro site + project promo/docs
   package.json · pnpm-workspace.yaml · turbo.json · .changeset/ · commitlint.config ·
@@ -69,6 +73,11 @@ quoin/                                  (our product repo)
 ```
 
 The user pins versions (e.g. `@quoin/admin@^1.4.0`) and updates like any dependency.
+
+The three **config packages** (`@quoin/tsconfig`, `@quoin/eslint-config`, `@quoin/prettier-config`)
+are first-class published packages: Quoin's own packages, the example app, *and* end-user projects
+all consume them. The monorepo's root `tsconfig.base.json` / `eslint.config.js` / `prettier.config.js`
+are thin wrappers that extend these packages, so we dogfood exactly what we ship.
 
 ### 3.1.1 `apps/web` — example site + promotional/docs page
 
@@ -134,12 +143,20 @@ bumps **independent per-package semver**, writes changelogs, and publishes. Pref
 derives bumps from changeset files, **not** commit messages — so it *complements* conventional
 commits (history hygiene + changelog readability) rather than competing with them.
 
+**Shared config packages (built first):** `@quoin/tsconfig`, `@quoin/eslint-config`, and
+`@quoin/prettier-config` are published packages holding the actual rules/bases. They are the
+*earliest* thing scaffolded, because every other package's `tsconfig.json` extends `@quoin/tsconfig`
+and lint/format derive from the other two. The root `tsconfig.base.json` / `eslint.config.js` /
+`prettier.config.js` are thin re-exports of these packages — we use what we publish, and end users
+can adopt the identical setup with one dependency each.
+
 **Code quality (root-level, shared across packages + the app):**
 
-- **ESLint 9** (flat config) — base from the starter (`typescript-eslint`, `eslint-plugin-astro`,
-  `jsx-a11y`, `sonarjs`, `unused-imports`), extended with React/hooks rules for the packages.
-- **Prettier** — with `prettier-plugin-astro`, `prettier-plugin-tailwindcss`, and import sorting
-  (`@ianvs/prettier-plugin-sort-imports`).
+- **ESLint 9** (flat config) via **`@quoin/eslint-config`** — base preset (`typescript-eslint`,
+  `eslint-plugin-astro`, `jsx-a11y`, `sonarjs`, `unused-imports`) + a `react` preset (React/hooks
+  rules) for the React packages.
+- **Prettier** via **`@quoin/prettier-config`** — with `prettier-plugin-astro`,
+  `prettier-plugin-tailwindcss`, and import sorting (`@ianvs/prettier-plugin-sort-imports`).
 - **Knip** — dead-code / unused-dependency / unused-export detection across the workspace.
 - **commitlint** + **Conventional Commits** — enforced commit message format.
 - **Husky** + **lint-staged** — pre-commit (lint + format staged files) and commit-msg (commitlint)
