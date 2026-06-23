@@ -95,6 +95,49 @@ The starter already provides our code-quality baseline (ESLint 9 flat config; Pr
 Astro/Tailwind/import-sort plugins; Knip; TypeScript) — hoisted to the monorepo root and extended
 for the TS/React packages (§3.4).
 
+### 3.1.2 `apps/web` design — landing + docs + live playground
+
+**Visual identity:** a **monospace developer-brand** that shares Strelka's DNA with the admin (§5.1):
+flat, bordered, `Noto Sans Mono`, grid-lined, letterpress feel. One cohesive Quoin look across the
+marketing site *and* the tool. **Palette:** Strelka's exactly — greyscale (`#f8f8f8` / `#fff` /
+`#ccc` / `#000`) with **`#93b685` green as the single accent**.
+
+**Site dark mode (nice-to-have):** a header toggle giving the *public site* its own light/dark
+theme — a demo that a Quoin-built site can theme itself. This is the **website's own** theming and
+is entirely unrelated to admin dark mode (§5.1), which never touches rendered content.
+
+**Maximum dogfood:** the landing page *is* a Quoin block-page, and an **"Edit this page"** toggle
+launches the standalone visual editor (§9) directly over the live landing, backed by an **in-memory
+adapter** (no git, no auth; refresh resets). The blocks built for the landing therefore double as
+Quoin's **reference block library**, and the playground is just "edit the real page."
+
+**Landing block lineup** (each block is a reference example exercising the field vocabulary):
+
+| Block | Fields demonstrated |
+|---|---|
+| **Hero** | `text` headline, `richtext` subhead, two `link` CTAs, `select` layout option; hosts the "Edit this page" toggle |
+| **CodeShowcase** | a `code` field beside its rendered result — the core pitch (write one block → render on site, edit in CMS) |
+| **FeatureGrid** | a `list`/repeater of `{ icon: select, title: text, body: richtext }` — nested/repeatable fields |
+| **HowItWorks** | repeatable numbered steps (git-based → blocks → adapters → auth) |
+| **StackStrip** | "works with Astro · GitHub · React" — `image`/icon list |
+| **CTABand** | copy `pnpm create quoin` install command + links to docs / GitHub / npm |
+| **Footer** | links + the starter's language switcher (en/cs) |
+
+Together these exercise `text`, `richtext`, `link`, `image`, `select`, `boolean`, `list`/repeater,
+and `code` — a near-complete field tour.
+
+**Docs:** a **custom MDX collection** (dogfooding the collection content model, §6), styled in the
+monospace brand with a simple sidebar nav; **Pagefind** static search added later. Not Starlight —
+to stay on-brand and to dogfood Quoin's own content model.
+
+**i18n:** English primary; the starter's `cs` locale kept as a working i18n demo (not necessarily
+fully translated).
+
+**In-memory adapter:** the playground (and standalone-editor demos generally) use a `memory`
+adapter implementing the §7 adapter interface with no persistence. It lives in the example app
+initially and may be promoted to a small published package (`@quoin/adapter-memory`) for testing
+and standalone-editor use.
+
 ### 3.2 User project topology (default — Option A)
 
 ```
@@ -414,7 +457,7 @@ Adds self-service user invites, persisted/revocable sessions, roles/permissions,
 2. **React runtime + standalone canvas** (`react`) — `useField`, EditContext, iframe portal; provable with a no-server demo.
 3. **Admin shell** (`admin`) — block CRUD/reorder, sidebar, richtext, undo/redo, wired to the runtime.
 4. **GitHub adapter + server + Tier 1 auth** (`adapter-github`, `server`) — persistence and login.
-5. **Astro integration + `apps/web`** — scaffold the example/promo/docs app from astro-starter, wire build-time render, `/admin` route, API routes, end-to-end. (Monorepo tooling — pnpm + Turborepo + Changesets + lint/format/commit hooks — is set up first, in step 0/1.)
+5. **Astro integration + `apps/web`** — scaffold the example/promo/docs app from astro-starter (§3.1.2): the monospace landing block-page (reference block library), the in-memory-adapter live playground ("Edit this page"), the custom MDX docs collection, build-time render, `/admin` route, API routes, end-to-end. (Monorepo tooling — pnpm + Turborepo + Changesets + lint/format/commit hooks + the config packages — is set up first, in step 0/1.)
 6. **(Later)** Tier 2 auth, additional adapters/media stores, additional editor runtimes.
 
 ## 12. Open items deferred to per-package specs
