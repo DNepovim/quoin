@@ -28,7 +28,7 @@ Both ship as a versioned npm package suite from our own monorepo and are importe
 | 3 | Editor canvas | **React block tree portaled into an `<iframe>`** (single React tree → context flows; iframe → bulletproof style isolation). |
 | 4 | Block schema source | **Hybrid**: inline `useField({...})` for content fields + `block.config.ts` for options/metadata; types via build-time extraction + config. |
 | 5 | Content model | **Unified collections** (§6): everything is a `single` or `multiple` collection of fields; the visual editor is one field type (`blocks`); a "block page" is a `single` collection with a `blocks` field. One shared input registry powers collection forms + block sidebars; custom inputs + custom admin pages supported (§6.1). |
-| 6 | Git workflow | **Direct commit + optional `draft` flag.** No PR/editorial workflow in v1. |
+| 6 | Git workflow | **Direct commit + optional `draft` flag.** Edits **autosave to a local working set spanning all documents** (persistent, IndexedDB); a single **Publish** commits all pending changes as **one commit** (no panel); prominent cross-document pending indicator (§6.2). No PR/editorial workflow in v1. |
 | 7 | Per-project topology | **Single Astro app**; admin mounted as a `client:only` route; blocks in `src/blocks` shared by pages + admin. Monorepo is an advanced opt-in. |
 | 8 | Auth model | **Model 2**: separate admin login + **GitHub App** for commits (browser never holds a GitHub token). |
 | 9 | Auth storage default | **Tier 1 (no DB)**: stateless JWT session (httpOnly cookie) + static config allowlist + GitHub App key in env. Better Auth + DB is the Tier 2 upgrade. |
@@ -523,6 +523,41 @@ Beyond collections and custom inputs, `pages` registers arbitrary admin screens 
 + menu entry) — e.g. a dashboard or a bespoke tool. This rounds out modularity without a full
 plugin/slot system (deferred until real plugin demand exists).
 
+## 6.2 Editing & publishing UX — local working set + single Publish
+
+Editing follows a **local-staging model that mirrors git's working tree**, with two orthogonal axes:
+
+- **pending (local, uncommitted) → committed** — the autosave/Publish axis (this section).
+- **draft ↔ published** — the per-document `draft` flag controlling prod-build visibility (§6),
+  independent of the above (you can commit content as a draft).
+
+**Autosave, across documents, persistent.** Edits are never manually "saved" — every change is
+continuously (debounced) written to a **local working store** (IndexedDB) that **spans all
+documents** and **survives refresh**. The store is scoped per project + branch + editor. Editing
+several documents accumulates a multi-document working set, exactly like uncommitted changes in a
+git working tree.
+
+**Pending-changes indicator (must be prominent).** Because changes span documents, the user must
+always see that documents *other than the open one* have pending edits:
+
+- a **global badge** in the app chrome showing the count of documents with pending changes;
+- **per-document markers** in the sidebar menu and in `multiple` list views;
+- a **pending list** the user can open to see every dirty document (and jump to it).
+
+**Publish = commit everything, one commit, immediately.** A single **Publish** button commits the
+**entire pending working set across all documents** as **one git commit** (authored by the editor),
+with no confirmation panel. On success the working set clears and the indicator resets. (Selective
+or per-document publishing is explicitly *not* in v1.)
+
+**Discard.** The user can discard local pending changes — per document or all — reverting to the
+last committed state from the adapter.
+
+**Concurrency / stale base (v1).** Because Publish commits directly to the working branch, a push
+can be rejected if the remote advanced. v1 behavior: surface a clear "remote changed — refresh"
+error and re-fetch; last-write-wins on retry. (Merge/rebase assistance and editorial PR flow remain
+out of scope, §7.) The local working store being per-browser is intentional — like a working tree,
+pending changes don't follow you across devices until published.
+
 ## 7. Git & adapters
 
 - **Adapter interface** (`@quoin/core`): `list`, `read`, `write`, `delete`, `uploadMedia` (exact surface defined in the adapter spec). Designed for **direct commit + optional drafts**; no branch/PR semantics in v1.
@@ -530,7 +565,13 @@ plugin/slot system (deferred until real plugin demand exists).
   - *Client half* (in the admin): calls backend endpoints (`save`, `list`, `read`, `upload`).
   - *Server half* (in `@quoin/server`, mounted in Astro API routes): validates the session, then uses the **GitHub App** installation token to commit. Commits are authored with the editor's name/email so history attributes the human, while the App is the committer.
 - **Write path:** admin (browser) → `/api/quoin/save` → session check → GitHub App commit.
-- **Media:** pluggable media store; default commits binaries to a configured repo path via the adapter. External stores (S3/Cloudinary) implement the same interface.
+- **Media:** pluggable media store. **Default commits binaries to a configurable repo path** (e.g.
+  `src/assets`, `public/uploads`) via the adapter; the `image`/media field stores a **media object
+  `{ src, alt, width, height }`** so alt-text and dimensions travel with the content (Astro +
+  `@unpic/astro`/`sharp` optimize at build). Uploads ride the same working-set/Publish flow (§6.2) —
+  a new binary is part of the pending set and lands in the Publish commit. External stores
+  (S3/Cloudinary/Bunny) implement the same media-store interface for teams avoiding binaries in git.
+  *Tradeoff:* repo-committed binaries grow git history; the external interface is the escape hatch.
 
 ## 8. Auth (Model 2, Tier 1 default)
 
