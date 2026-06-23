@@ -27,7 +27,7 @@ Both ship as a versioned npm package suite from our own monorepo and are importe
 | 2 | Public-site rendering of React blocks | Astro renders React blocks at **build time → zero client JS** by default; `client:*` only for blocks flagged interactive. |
 | 3 | Editor canvas | **React block tree portaled into an `<iframe>`** (single React tree → context flows; iframe → bulletproof style isolation). |
 | 4 | Block schema source | **Hybrid**: inline `useField({...})` for content fields + `block.config.ts` for options/metadata; types via build-time extraction + config. |
-| 5 | Content model | **Both** block-pages (→ JSON) and collections (→ MDX/JSON), Astro-content-collections friendly. |
+| 5 | Content model | **Unified collections** (§6): everything is a `single` or `multiple` collection of fields; the visual editor is one field type (`blocks`); a "block page" is a `single` collection with a `blocks` field. One shared input registry powers collection forms + block sidebars; custom inputs + custom admin pages supported (§6.1). |
 | 6 | Git workflow | **Direct commit + optional `draft` flag.** No PR/editorial workflow in v1. |
 | 7 | Per-project topology | **Single Astro app**; admin mounted as a `client:only` route; blocks in `src/blocks` shared by pages + admin. Monorepo is an advanced opt-in. |
 | 8 | Auth model | **Model 2**: separate admin login + **GitHub App** for commits (browser never holds a GitHub token). |
@@ -209,6 +209,12 @@ CI runs `turbo run build typecheck lint format:check knip test` (cached, affecte
 release publishes via the Changesets action.
 
 ## 4. Blocks and schema (hybrid model)
+
+> **Relation to the unified content model (§6/§6.1):** a *block* is what the `blocks` field type
+> renders. Block **content fields** are declared inline via `useField` and resolve their UI from the
+> **same shared input registry** as collection fields (§6.1) — so any predefined or custom input
+> works both in a collection form and inside a block. Block **options/metadata** stay in
+> `block.config.ts`. A "block page" is just a `single` collection with a `blocks` field.
 
 ### 4.1 Content fields — inline `useField`
 
@@ -398,14 +404,114 @@ Added: `shadcn/ui` components (Radix primitives), `class-variance-authority`, `t
 Not used (vs. Strelka): `@emotion/*`, `formik`, `@headlessui/react`, `react-toggle`,
 `react-tiny-popover`, `@remix-run/react`.
 
-## 6. Content model
+## 6. Content model — unified collections (single source of truth)
 
-Two content shapes, both mapping to git files (Astro-content-collections friendly):
+**Everything is a collection of fields.** There is no separate "block-page" concept: a page built
+with the visual editor is simply a collection whose primary field is a `blocks` field. This is the
+single content model the admin is configured around (§6.1).
 
-- **Block-pages** → JSON: an ordered list of block instances (`{ block: 'hero', id, fields, options }`). Edited in the visual editor.
-- **Collections** (blog posts, authors, …) → **MDX or JSON** with frontmatter, schema-defined, form-edited. A block-list can also appear as a *field type* inside a collection document (so the visual editor can edit a blocks-field within a structured document).
+A **collection** is either:
+
+- **single** (a singleton) — one document; clicking it in the menu opens *the* document's edit form
+  directly (no list). E.g. Homepage, Site settings, About page.
+- **multiple** — many items; clicking it shows a **list** view, then you open an item to edit. E.g.
+  Blog posts, Authors.
+
+Each collection **defines fields**; every field has a **type** resolved from a shared input registry
+(§6.1). The **visual block editor is one field type** (`blocks`); a landing page = a `single`
+collection with a `blocks` field, and a structured document (e.g. a post) can mix scalar fields,
+groups, references, and a `blocks` body.
+
+**File mapping** (Astro-content-collections friendly), per-collection `format: 'json' | 'mdx'`:
+
+| Collection | Without i18n | With i18n (document-per-locale) |
+|---|---|---|
+| single | `content/<name>.<ext>` | `content/<name>/<locale>.<ext>` |
+| multiple | `content/<collection>/<slug>.<ext>` | `content/<collection>/<locale>/<slug>.<ext>` |
 
 The `draft` flag lives in content and excludes entries from production builds until toggled.
+
+## 6.1 Admin configuration model (collections · fields · inputs)
+
+The admin is **modular and configured**, driven by `quoin.config.ts`. The config declares the
+collections (which become the sidebar menu), their fields, and any custom inputs/pages.
+
+### Collections config
+
+```ts
+defineConfig({
+  inputs: [ColorInput /* custom inputs, registered once — §below */],
+  pages: [DashboardPage /* custom admin screens — §below */],
+  collections: {
+    home: {
+      type: 'single',
+      label: 'Home',
+      format: 'json',
+      fields: {
+        hero: { type: 'text', label: 'Headline', required: true },
+        body: { type: 'blocks', label: 'Page content' },   // ← visual editor as a field
+      },
+    },
+    posts: {
+      type: 'multiple',
+      label: 'Blog',
+      format: 'mdx',
+      slug: { from: 'title' },          // slug source → filename
+      list: { columns: ['title', 'date', 'draft'], search: ['title'], sort: '-date' },
+      i18n: true,                        // document-per-locale
+      fields: {
+        title: { type: 'text', label: 'Title', required: true },
+        date: { type: 'date', label: 'Published' },
+        author: { type: 'reference', label: 'Author', collection: 'authors' },
+        body: { type: 'blocks', label: 'Body' },
+      },
+    },
+  },
+})
+```
+
+- **single** → renders the edit form straight from the menu; **multiple** → renders a list (columns,
+  search, sort from `list`) then the item form. Items map to files per the table above.
+
+### Shared input registry (one system everywhere)
+
+A **single registry of input types** powers **both** collection forms **and** the block-editor
+sidebar. Custom inputs register once and are usable in any collection field and any block content
+field (declared inline via `useField`, §4). Predefined inputs (baseline set): `text`, `textarea`,
+`richtext`, `number`, `boolean`, `select`, `multiselect`, `date`, `image`/media, `file`, `link`,
+`color`, `reference`, `list` (repeater), `group` (object), `code`, `json`, and `blocks` (the visual
+editor).
+
+### Custom inputs (lean contract, value is JSON)
+
+```ts
+export const ColorInput = defineInput<string>({
+  name: 'color',
+  component: ({ value, onChange, field, error }) => /* React control */ ,
+  defaultValue: '#000000',
+  validate: z.string().regex(/^#[0-9a-f]{6}$/i),   // optional Zod
+  listCell: (value) => <span>{value}</span>,        // optional: render in `multiple` list columns
+})
+```
+
+The input's `value` **is** the JSON stored in the file — no explicit serialize/parse (covers ~95%
+of inputs). `defineInput` bundles `{ name, component, defaultValue, validate?, listCell? }`. Because
+the admin builds inside the user's project (§3.3), custom inputs are just React components the user
+authors and lists in `inputs`.
+
+### Field common props
+
+Every field supports: `type`, `label`, `required`, `default`, `description`/help, `placeholder`,
+Zod `validate`, and **conditional visibility** (`showIf`). `reference` fields add `collection`
+(target) and optional `multiple: true` (stored as slug/id or array thereof; the editor shows a
+picker of that collection's items). i18n is **document-level** (per §6); whole documents are
+translated via the editor's locale switcher.
+
+### Custom admin pages
+
+Beyond collections and custom inputs, `pages` registers arbitrary admin screens (a React component
++ menu entry) — e.g. a dashboard or a bespoke tool. This rounds out modularity without a full
+plugin/slot system (deferred until real plugin demand exists).
 
 ## 7. Git & adapters
 
