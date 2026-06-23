@@ -49,19 +49,42 @@ Both ship as a versioned npm package suite from our own monorepo and are importe
 
 ## 3. Architecture
 
-### 3.1 Our product — published package suite (own pnpm monorepo)
+### 3.1 Our product — pnpm monorepo (publishable packages + one example/promo app)
 
 ```
-@ourcms/core              framework-neutral content model, schema, validation, type defs,
-                          AdapterInterface, AuthProvider interface
-@ourcms/react             useField / useBlock runtime, EditContext, BlockProps, iframe canvas host
-@ourcms/admin             the admin SPA / editor UI (mounted as a client:only route)
-@ourcms/adapter-github    GitHub adapter — client half + server half (GitHub App commits)
-@ourcms/server            mountable backend handlers (auth + adapter server half); Web-standard/Hono
-@ourcms/cli               scaffolding, codegen (dry-render + config extraction), type generation
+ourcms/                                  (our product repo)
+  packages/
+    core/        @ourcms/core            framework-neutral content model, schema, validation,
+                                         type defs, AdapterInterface, AuthProvider interface
+    react/       @ourcms/react           useField/useBlock runtime, EditContext, BlockProps,
+                                         iframe canvas host
+    admin/       @ourcms/admin           the admin SPA / editor UI (shadcn; mounted client:only)
+    adapter-github/ @ourcms/adapter-github  GitHub adapter — client half + server half
+    server/      @ourcms/server          mountable backend handlers (auth + adapter server half)
+    cli/         @ourcms/cli             scaffolding, codegen (dry-render + config extraction)
+  apps/
+    web/                                 the ONLY app — example Astro site + project promo/docs
+  package.json · pnpm-workspace.yaml · turbo.json · .changeset/ · commitlint.config ·
+  eslint.config.js · prettier.config.js · knip.config.ts · .husky/
 ```
 
 The user pins versions (e.g. `@ourcms/admin@^1.4.0`) and updates like any dependency.
+
+### 3.1.1 `apps/web` — example site + promotional/docs page
+
+A single app in our monorepo, built on **[`DNepovim/astro-starter`](https://github.com/DNepovim/astro-starter)**
+(Astro 5, Tailwind v4 via `@tailwindcss/vite`, MDX content collections, i18n en/cs, Vercel adapter,
+OG image generation, `astro-icon`, `swup`). It serves **two purposes at once**:
+
+1. **Dogfood / reference integration** — a real Astro site that consumes our published packages
+   exactly as a user would (`src/blocks/*`, `/admin` route, `/api/cms/*`, `cms.config.ts`),
+   proving the end-to-end story (§3.2) and exercising both content models (§6).
+2. **Project landing + docs** — the public promotional page (overview, links, docs) for the
+   project itself, authored as CMS content so the site demonstrates the CMS by *being* managed by it.
+
+The starter already provides our code-quality baseline (ESLint 9 flat config; Prettier with
+Astro/Tailwind/import-sort plugins; Knip; TypeScript) — hoisted to the monorepo root and extended
+for the TS/React packages (§3.4).
 
 ### 3.2 User project topology (default — Option A)
 
@@ -85,6 +108,45 @@ The same `src/blocks/*` are imported by **both** Astro pages (build-time render,
 ### 3.3 Why the admin must build inside the user's project
 
 The admin imports the user's React block components to render them in the canvas. Blocks are code, so whoever renders them must compile them. Therefore the admin (and its block registry) is built within the user's project — there is no generic pre-built admin that loads arbitrary user blocks at runtime. The `client:only` route is the simplest realization of this.
+
+### 3.4 Monorepo tooling, build orchestration & versioning
+
+**Package manager / workspace:** **pnpm workspaces** (`pnpm-workspace.yaml`). This is the base
+layer — installs, links workspace packages, hoists deps. Already chosen.
+
+**Task runner / build orchestration:** **Turborepo** (`turbo.json`) on top of pnpm. Chosen over
+Nx after comparison:
+
+| | pnpm workspaces | + Turborepo (chosen) | + Nx (rejected) |
+|---|---|---|---|
+| Layer | package manager / linking | task graph + local/remote caching, `--affected` | task graph + caching + generators, plugins, executors |
+| Setup / lock-in | built-in | low, one config | higher, opinionated, more lock-in |
+| Fit for ~6 libs + 1 app | base | ideal — fast cached `build/test/lint`, minimal ceremony | overkill; Astro support is community-plugin-based |
+
+Rationale: our repo is a handful of publishable packages plus one example app; Turborepo's caching
+and affected-graph give the CI wins with almost no ceremony, and runs Astro/`tsup` builds as opaque
+tasks. Nx's generators/executors are powerful but unjustified here.
+
+**Versioning / publishing:** **Changesets** (`.changeset/`). Purpose-built for multi-package npm
+monorepos: contributors add a changeset declaring `patch|minor|major` per affected package; release
+bumps **independent per-package semver**, writes changelogs, and publishes. Preferred over
+`semantic-release` (single-package-oriented; multi-package needs awkward wrappers). Changesets
+derives bumps from changeset files, **not** commit messages — so it *complements* conventional
+commits (history hygiene + changelog readability) rather than competing with them.
+
+**Code quality (root-level, shared across packages + the app):**
+
+- **ESLint 9** (flat config) — base from the starter (`typescript-eslint`, `eslint-plugin-astro`,
+  `jsx-a11y`, `sonarjs`, `unused-imports`), extended with React/hooks rules for the packages.
+- **Prettier** — with `prettier-plugin-astro`, `prettier-plugin-tailwindcss`, and import sorting
+  (`@ianvs/prettier-plugin-sort-imports`).
+- **Knip** — dead-code / unused-dependency / unused-export detection across the workspace.
+- **commitlint** + **Conventional Commits** — enforced commit message format.
+- **Husky** + **lint-staged** — pre-commit (lint + format staged files) and commit-msg (commitlint)
+  git hooks.
+
+CI runs `turbo run build typecheck lint format:check knip test` (cached, affected-aware) on PRs;
+release publishes via the Changesets action.
 
 ## 4. Blocks and schema (hybrid model)
 
@@ -327,7 +389,7 @@ Adds self-service user invites, persisted/revocable sessions, roles/permissions,
 
 1. **Core/Schema architect** — `@ourcms/core`, schema + Zod validation, `@ourcms/cli` codegen (dry-render + config extraction), adapter interface, `@ourcms/adapter-github` + `@ourcms/server` (GitHub App, Tier 1 auth).
 2. **Editor/DX engineer** — `@ourcms/react` runtime (`useField`/`useBlock`, `EditContext`, generalizing Strelka's `useValue`), iframe canvas host, in-place editing, dnd-kit reorder, Tiptap richtext, Zustand+Immer editor store with undo/redo. **Builds `@ourcms/admin` on shadcn/ui themed to the Strelka design language, incl. dark mode** (§5.1).
-3. **Integration & docs** — `@ourcms/admin` assembly, the end-to-end contract, example Astro site, generated-types glue, tests, and DX documentation.
+3. **Integration & docs** — `@ourcms/admin` assembly, the end-to-end contract, `apps/web` (the astro-starter-based example + promo/docs site), monorepo tooling (Turborepo, Changesets, ESLint/Prettier/Knip/commitlint/Husky), generated-types glue, tests, and DX documentation.
 
 ## 11. Suggested build order (sub-projects, each its own spec → plan → implementation)
 
@@ -335,7 +397,7 @@ Adds self-service user invites, persisted/revocable sessions, roles/permissions,
 2. **React runtime + standalone canvas** (`react`) — `useField`, EditContext, iframe portal; provable with a no-server demo.
 3. **Admin shell** (`admin`) — block CRUD/reorder, sidebar, richtext, undo/redo, wired to the runtime.
 4. **GitHub adapter + server + Tier 1 auth** (`adapter-github`, `server`) — persistence and login.
-5. **Astro integration + example site** — build-time render, `/admin` route, API routes, end-to-end.
+5. **Astro integration + `apps/web`** — scaffold the example/promo/docs app from astro-starter, wire build-time render, `/admin` route, API routes, end-to-end. (Monorepo tooling — pnpm + Turborepo + Changesets + lint/format/commit hooks — is set up first, in step 0/1.)
 6. **(Later)** Tier 2 auth, additional adapters/media stores, additional editor runtimes.
 
 ## 12. Open items deferred to per-package specs
