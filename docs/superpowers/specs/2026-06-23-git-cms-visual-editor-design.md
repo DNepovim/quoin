@@ -171,11 +171,14 @@ export const Shell     = SiteLayout                     // header/footer/body cl
 ## 5.1 Admin UI — shadcn/ui themed to the Strelka design language (with dark mode)
 
 `@ourcms/admin` is built on **shadcn/ui** (Radix primitives + Tailwind + CVA + lucide icons).
-From the Strelka admin (`DNepovim/strelka-frontend`, branch `admin`, `libs/admin`) we take **only
-the visual design language and the interaction/layout patterns** — **not its code, components,
-state library, or dependencies.** Strelka's `EditorContext`/`useValue`/`AddFields` model still
-*validates* our design (inline-edit a field → extra fields appear in the sidebar), but we
-re-implement that behavior ourselves against shadcn + our own state layer.
+The **visual design is copied 1:1 from the Strelka admin** (`DNepovim/strelka-frontend`, branch
+`admin`, `libs/admin` + `apps/admin`): the **layout and sidebar must render exactly like Strelka's**,
+and the **colors and fonts are copied verbatim** (see "Exact layout & sidebar spec" and the token
+table below). What we change is only the *implementation* — shadcn + Tailwind instead of Strelka's
+Emotion/Formik/Headless UI — plus a new dark mode. We take **the design exactly; not the code,
+components, state library, or dependencies.** Strelka's `EditorContext`/`useValue`/`AddFields`
+model also *validates* our design (inline-edit a field → extra fields appear in the sidebar),
+which we re-implement against shadcn + our own state layer.
 
 ### What we take from Strelka vs. how we build it
 
@@ -224,7 +227,7 @@ HSL tokens (finalized during implementation):
 | `--primary` / accent | `#93b685` (green) | `#93b685` |
 | `--destructive` | `#ff0000` | `#ef4444` |
 
-- **Font:** `"Noto Sans Mono", monospace` as the admin default (set on shadcn's font variable).
+- **Font:** `"Noto Sans Mono", sans-serif` as the admin default (set on shadcn's font variable), weights 400/600, loaded from Google Fonts — copied verbatim from Strelka (see exact spec below).
 - **Radius:** small/sharp (`--radius` ≈ `4px`) to match Strelka's flat look; `circled` actions fully rounded.
 - **Motion:** ~300ms ease-in-out (sidebar collapse, disclosure, toggle).
 - **Dark mode scope:** toggling `.dark` themes the **admin chrome only**. The **iframe canvas is
@@ -232,6 +235,35 @@ HSL tokens (finalized during implementation):
   always reflects production design regardless of the admin's light/dark setting.
 - **Toggle mechanism:** the admin is a client SPA, so a simple class toggle on the admin root +
   `localStorage` persistence (next-themes-style behavior without requiring Next).
+
+### Exact layout & sidebar spec (copied 1:1 from Strelka)
+
+These are the verbatim values from Strelka (`apps/admin/app/root.tsx`, `libs/admin/src/components/Sidebar.tsx`,
+`Navigation.tsx`, `UserBox.tsx`, `styles/global.ts`, `theme.ts`). The light theme must match these exactly.
+
+**Fonts**
+- Google Fonts import: `https://fonts.googleapis.com/css2?family=Noto+Sans+Mono:wght@400;600&display=swap` (preconnect to `fonts.googleapis.com` + `fonts.gstatic.com`).
+- Body font: `"Noto Sans Mono", sans-serif`. Weights used: 400 (regular), 600 (semibold).
+
+**Global**
+- `body { margin: 0; min-height: 100vh; background: #f8f8f8; }`, `* { box-sizing: border-box; }`, `a { color: black; }`.
+
+**Shell (fixed sidebar + offset main)**
+- Sidebar: `position: fixed; top/left/bottom: 0; padding: 0.4rem; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid #ccc; background: #f8f8f8; transition: width 300ms ease-in-out;`
+- Sidebar widths: **collapsed `3.8em`**, **expanded `12em`** (state in the app shell; default expanded).
+- Main: `margin-left: <sidebar width>; max-width: calc(100vw - <sidebar width>); min-height: 80vh; padding: 2.4em; transition: margin-left 300ms ease-in-out, max-width 300ms ease-in-out;`
+
+**Sidebar internals**
+- Logo: `figure { width: 7.6rem; padding: 0 0.4rem; margin: 1rem 0 0; }`, `img { max-width: 100%; height: auto; }` (`/images/logo.svg`).
+- Section `<select>` (shown only when >1 section): `font: 1rem "Noto Sans Mono"; display: block; width: 100%; padding: 0.4em 1em; border: 1px solid #ccc;`
+- Nav list: borderless `ul`; each item bordered left/right/bottom (top border on first item, and on `:hover`); link `padding: 0.4em 1em; color: black; background: #fff; display: flex;` with `icon { margin-right: 1em; }`; optional trailing action link is `width: 2.4rem`. When collapsed, hovering an item expands it to `calc(12em - 0.8rem)`.
+- Bottom group: `UserBox` then a `Collapser` button (`border: 1px solid #ccc; padding: 0.4em; background: #fff;`; chevron rotates `180deg` when collapsed; `transition: transform 300ms ease-in-out`).
+- `UserBox`: `display: flex; align-items: center; padding: 0.4em 0.3em; margin-bottom: 1em; background: #f8f8f8; border: 1px solid transparent;` (when collapsed, hover expands to `12em` with `border: 1px solid #ccc; background: #fff`). `UserPicture` = `border-radius: 50%; width: 2.4rem; height: 2.4rem`. Text block `font-size: 0.8em; padding-left: 1em`.
+
+**Other recurring design facts**
+- Default control border everywhere: `1px solid #ccc`. Buttons: `background: #fff; padding: 0.4em 1em;` (`circled` variant → `border-radius: 1em`).
+- Editor preview surface: `background: #fff; border: 1px solid #ccc; border-radius: 4px;`; `BlockEditor` grid = `grid-template-columns: 4fr 1fr; gap: 1rem` (preview | field sidebar).
+- Tables: `width: 100%; border-collapse: collapse;`; head/body cells `padding: 0.4em 1em; border-bottom: 1px solid #ccc;`; body cell bg `#fff`; empty cell bg `#eee`, centered.
 
 ### Dependencies
 
