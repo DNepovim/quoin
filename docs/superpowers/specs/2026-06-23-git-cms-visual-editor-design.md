@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-23
 **Status:** Approved (brainstorming complete; pending detailed implementation plan)
-**Working name:** OurCMS
+**Working name:** Quoin
 
 ## 1. Overview
 
@@ -32,7 +32,7 @@ Both ship as a versioned npm package suite from our own monorepo and are importe
 | 7 | Per-project topology | **Single Astro app**; admin mounted as a `client:only` route; blocks in `src/blocks` shared by pages + admin. Monorepo is an advanced opt-in. |
 | 8 | Auth model | **Model 2**: separate admin login + **GitHub App** for commits (browser never holds a GitHub token). |
 | 9 | Auth storage default | **Tier 1 (no DB)**: stateless JWT session (httpOnly cookie) + static config allowlist + GitHub App key in env. Better Auth + DB is the Tier 2 upgrade. |
-| 10 | Backend packaging | Mounted in the user's Astro API routes (`/api/cms/*`); rides along with the site's serverless functions. |
+| 10 | Backend packaging | Mounted in the user's Astro API routes (`/api/quoin/*`); rides along with the site's serverless functions. |
 
 ### Tooling defaults (revisitable during per-package specs)
 
@@ -52,23 +52,23 @@ Both ship as a versioned npm package suite from our own monorepo and are importe
 ### 3.1 Our product — pnpm monorepo (publishable packages + one example/promo app)
 
 ```
-ourcms/                                  (our product repo)
+quoin/                                  (our product repo)
   packages/
-    core/        @ourcms/core            framework-neutral content model, schema, validation,
+    core/        @quoin/core            framework-neutral content model, schema, validation,
                                          type defs, AdapterInterface, AuthProvider interface
-    react/       @ourcms/react           useField/useBlock runtime, EditContext, BlockProps,
+    react/       @quoin/react           useField/useBlock runtime, EditContext, BlockProps,
                                          iframe canvas host
-    admin/       @ourcms/admin           the admin SPA / editor UI (shadcn; mounted client:only)
-    adapter-github/ @ourcms/adapter-github  GitHub adapter — client half + server half
-    server/      @ourcms/server          mountable backend handlers (auth + adapter server half)
-    cli/         @ourcms/cli             scaffolding, codegen (dry-render + config extraction)
+    admin/       @quoin/admin           the admin SPA / editor UI (shadcn; mounted client:only)
+    adapter-github/ @quoin/adapter-github  GitHub adapter — client half + server half
+    server/      @quoin/server          mountable backend handlers (auth + adapter server half)
+    cli/         @quoin/cli             scaffolding, codegen (dry-render + config extraction)
   apps/
     web/                                 the ONLY app — example Astro site + project promo/docs
   package.json · pnpm-workspace.yaml · turbo.json · .changeset/ · commitlint.config ·
   eslint.config.js · prettier.config.js · knip.config.ts · .husky/
 ```
 
-The user pins versions (e.g. `@ourcms/admin@^1.4.0`) and updates like any dependency.
+The user pins versions (e.g. `@quoin/admin@^1.4.0`) and updates like any dependency.
 
 ### 3.1.1 `apps/web` — example site + promotional/docs page
 
@@ -77,7 +77,7 @@ A single app in our monorepo, built on **[`DNepovim/astro-starter`](https://gith
 OG image generation, `astro-icon`, `swup`). It serves **two purposes at once**:
 
 1. **Dogfood / reference integration** — a real Astro site that consumes our published packages
-   exactly as a user would (`src/blocks/*`, `/admin` route, `/api/cms/*`, `cms.config.ts`),
+   exactly as a user would (`src/blocks/*`, `/admin` route, `/api/quoin/*`, `quoin.config.ts`),
    proving the end-to-end story (§3.2) and exercising both content models (§6).
 2. **Project landing + docs** — the public promotional page (overview, links, docs) for the
    project itself, authored as CMS content so the site demonstrates the CMS by *being* managed by it.
@@ -97,9 +97,9 @@ my-site/                              one repo, one deploy (Astro)
     pages/
       index.astro                     imports blocks → build-time render, 0 JS
       admin/[...path].astro           <AdminApp client:only="react" />
-      api/cms/[...path].ts            mounts @ourcms/server handlers (auth + adapter)
-  cms.config.ts                       adapter + auth + collections config
-  ourcms/generated/                   generated types + block/schema manifest (from @ourcms/cli)
+      api/quoin/[...path].ts            mounts @quoin/server handlers (auth + adapter)
+  quoin.config.ts                       adapter + auth + collections config
+  quoin/generated/                   generated types + block/schema manifest (from @quoin/cli)
   content/                            JSON/MDX written by the adapter (read by Astro at build)
 ```
 
@@ -207,11 +207,11 @@ The mode switch is just context presence: editor wraps the canvas in `<EditConte
 
 ### 4.5 Types & codegen
 
-`@ourcms/cli` produces strongly-typed schemas + a block/schema manifest by combining:
+`@quoin/cli` produces strongly-typed schemas + a block/schema manifest by combining:
 1. **Build-time extraction** of inline `useField` calls (dry render with a recording context, or static analysis), and
 2. The static `block.config.ts` files.
 
-Output lands in `ourcms/generated/` (block prop types, `BlockProps<typeof config>`, content/collection types). Field validation uses **Zod**, shared between the runtime and the generated types. The CMS therefore knows a block's options and metadata **without rendering it**; only content-field *discovery* uses extraction.
+Output lands in `quoin/generated/` (block prop types, `BlockProps<typeof config>`, content/collection types). Field validation uses **Zod**, shared between the runtime and the generated types. The CMS therefore knows a block's options and metadata **without rendering it**; only content-field *discovery* uses extraction.
 
 ## 5. Visual editor / canvas
 
@@ -232,7 +232,7 @@ export const Shell     = SiteLayout                     // header/footer/body cl
 
 ## 5.1 Admin UI — shadcn/ui themed to the Strelka design language (with dark mode)
 
-`@ourcms/admin` is built on **shadcn/ui** (Radix primitives + Tailwind + CVA + lucide icons).
+`@quoin/admin` is built on **shadcn/ui** (Radix primitives + Tailwind + CVA + lucide icons).
 The **visual design is copied 1:1 from the Strelka admin** (`DNepovim/strelka-frontend`, branch
 `admin`, `libs/admin` + `apps/admin`): the **layout and sidebar must render exactly like Strelka's**,
 and the **colors and fonts are copied verbatim** (see "Exact layout & sidebar spec" and the token
@@ -349,11 +349,11 @@ The `draft` flag lives in content and excludes entries from production builds un
 
 ## 7. Git & adapters
 
-- **Adapter interface** (`@ourcms/core`): `list`, `read`, `write`, `delete`, `uploadMedia` (exact surface defined in the adapter spec). Designed for **direct commit + optional drafts**; no branch/PR semantics in v1.
-- **GitHub adapter** (`@ourcms/adapter-github`) is **server-backed**, with two halves:
+- **Adapter interface** (`@quoin/core`): `list`, `read`, `write`, `delete`, `uploadMedia` (exact surface defined in the adapter spec). Designed for **direct commit + optional drafts**; no branch/PR semantics in v1.
+- **GitHub adapter** (`@quoin/adapter-github`) is **server-backed**, with two halves:
   - *Client half* (in the admin): calls backend endpoints (`save`, `list`, `read`, `upload`).
-  - *Server half* (in `@ourcms/server`, mounted in Astro API routes): validates the session, then uses the **GitHub App** installation token to commit. Commits are authored with the editor's name/email so history attributes the human, while the App is the committer.
-- **Write path:** admin (browser) → `/api/cms/save` → session check → GitHub App commit.
+  - *Server half* (in `@quoin/server`, mounted in Astro API routes): validates the session, then uses the **GitHub App** installation token to commit. Commits are authored with the editor's name/email so history attributes the human, while the App is the committer.
+- **Write path:** admin (browser) → `/api/quoin/save` → session check → GitHub App commit.
 - **Media:** pluggable media store; default commits binaries to a configured repo path via the adapter. External stores (S3/Cloudinary) implement the same interface.
 
 ## 8. Auth (Model 2, Tier 1 default)
@@ -387,9 +387,9 @@ Adds self-service user invites, persisted/revocable sessions, roles/permissions,
 
 ## 10. Implementation team (max 3 agents)
 
-1. **Core/Schema architect** — `@ourcms/core`, schema + Zod validation, `@ourcms/cli` codegen (dry-render + config extraction), adapter interface, `@ourcms/adapter-github` + `@ourcms/server` (GitHub App, Tier 1 auth).
-2. **Editor/DX engineer** — `@ourcms/react` runtime (`useField`/`useBlock`, `EditContext`, generalizing Strelka's `useValue`), iframe canvas host, in-place editing, dnd-kit reorder, Tiptap richtext, Zustand+Immer editor store with undo/redo. **Builds `@ourcms/admin` on shadcn/ui themed to the Strelka design language, incl. dark mode** (§5.1).
-3. **Integration & docs** — `@ourcms/admin` assembly, the end-to-end contract, `apps/web` (the astro-starter-based example + promo/docs site), monorepo tooling (Turborepo, Changesets, ESLint/Prettier/Knip/commitlint/Husky), generated-types glue, tests, and DX documentation.
+1. **Core/Schema architect** — `@quoin/core`, schema + Zod validation, `@quoin/cli` codegen (dry-render + config extraction), adapter interface, `@quoin/adapter-github` + `@quoin/server` (GitHub App, Tier 1 auth).
+2. **Editor/DX engineer** — `@quoin/react` runtime (`useField`/`useBlock`, `EditContext`, generalizing Strelka's `useValue`), iframe canvas host, in-place editing, dnd-kit reorder, Tiptap richtext, Zustand+Immer editor store with undo/redo. **Builds `@quoin/admin` on shadcn/ui themed to the Strelka design language, incl. dark mode** (§5.1).
+3. **Integration & docs** — `@quoin/admin` assembly, the end-to-end contract, `apps/web` (the astro-starter-based example + promo/docs site), monorepo tooling (Turborepo, Changesets, ESLint/Prettier/Knip/commitlint/Husky), generated-types glue, tests, and DX documentation.
 
 ## 11. Suggested build order (sub-projects, each its own spec → plan → implementation)
 

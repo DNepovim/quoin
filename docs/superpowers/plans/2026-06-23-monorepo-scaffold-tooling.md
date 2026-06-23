@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Stand up the `ourcms` pnpm monorepo with Turborepo, Changesets, the full code-quality stack (ESLint, Prettier, Knip, commitlint via Husky + lint-staged), and empty-but-buildable skeletons for the six `@ourcms/*` packages, so every later package has a green, tested place to land.
+**Goal:** Stand up the `quoin` pnpm monorepo with Turborepo, Changesets, the full code-quality stack (ESLint, Prettier, Knip, commitlint via Husky + lint-staged), and empty-but-buildable skeletons for the six `@quoin/*` packages, so every later package has a green, tested place to land.
 
 **Architecture:** pnpm workspaces is the base (install/link); Turborepo orchestrates cached, affected-aware tasks; Changesets handles per-package independent semver + publish. Each package is an ESM library built with `tsup`, type-checked with `tsc`, and tested with Vitest. Shared dev tooling (TypeScript, ESLint, Prettier, Vitest, tsup, turbo) lives at the root and is hoisted.
 
@@ -13,7 +13,7 @@
 - **Package manager:** `pnpm@10.6.5`, pinned via root `packageManager` field. Always `pnpm install --frozen-lockfile` in CI.
 - **Node:** `>=22` (engines).
 - **Module format:** ESM only (`"type": "module"`); packages build ESM + `.d.ts` via tsup.
-- **Package scope/names:** exactly `@ourcms/core`, `@ourcms/react`, `@ourcms/admin`, `@ourcms/adapter-github`, `@ourcms/server`, `@ourcms/cli`.
+- **Package scope/names:** exactly `@quoin/core`, `@quoin/react`, `@quoin/admin`, `@quoin/adapter-github`, `@quoin/server`, `@quoin/cli`.
 - **Workspace layout:** publishable packages in `packages/*`; the single app in `apps/*` (the app itself is built in a later plan — only the workspace glob is created here).
 - **Commits:** Conventional Commits, enforced by commitlint once Task 8 lands. Use conventional prefixes (`chore:`, `feat:`, `ci:`, `build:`, `docs:`, `test:`) from the very first commit.
 - **Build orchestration:** Turborepo (`turbo.json`). **Not** Nx.
@@ -105,7 +105,7 @@ coverage/
 
 ```json
 {
-  "name": "ourcms",
+  "name": "quoin",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.6.5",
@@ -152,7 +152,7 @@ git commit -m "chore: scaffold pnpm + turborepo workspace root"
 
 ---
 
-### Task 2: `@ourcms/core` package skeleton (the package template)
+### Task 2: `@quoin/core` package skeleton (the package template)
 
 This task establishes the exact file template every other package copies.
 
@@ -175,7 +175,7 @@ This task establishes the exact file template every other package copies.
 import { describe, it, expect } from 'vitest'
 import { version } from './index'
 
-describe('@ourcms/core', () => {
+describe('@quoin/core', () => {
   it('exposes a package version string', () => {
     expect(version).toBe('0.0.0')
   })
@@ -186,7 +186,7 @@ describe('@ourcms/core', () => {
 
 ```json
 {
-  "name": "@ourcms/core",
+  "name": "@quoin/core",
   "version": "0.0.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -232,7 +232,7 @@ export default defineConfig({
 
 - [ ] **Step 5: Run the test to verify it fails**
 
-Run: `pnpm --filter @ourcms/core test`
+Run: `pnpm --filter @quoin/core test`
 Expected: FAIL — cannot find module `./index` (no `src/index.ts` yet).
 
 - [ ] **Step 6: Create `packages/core/src/index.ts`**
@@ -243,26 +243,26 @@ export const version = '0.0.0'
 
 - [ ] **Step 7: Run the test to verify it passes**
 
-Run: `pnpm --filter @ourcms/core test`
+Run: `pnpm --filter @quoin/core test`
 Expected: PASS (1 test).
 
 - [ ] **Step 8: Verify build and typecheck**
 
-Run: `pnpm --filter @ourcms/core build && pnpm --filter @ourcms/core typecheck`
+Run: `pnpm --filter @quoin/core build && pnpm --filter @quoin/core typecheck`
 Expected: `dist/index.js` and `dist/index.d.ts` produced; typecheck exits 0.
 
 - [ ] **Step 9: Commit**
 
 ```bash
 git add packages/core pnpm-lock.yaml
-git commit -m "feat(core): add @ourcms/core package skeleton"
+git commit -m "feat(core): add @quoin/core package skeleton"
 ```
 
 ---
 
 ### Task 3: Remaining five package skeletons
 
-Create `react`, `admin`, `adapter-github`, `server`, `cli`. Every package uses **identical** `tsconfig.json`, `tsup.config.ts`, `src/index.ts`, and `src/index.test.ts` files to `@ourcms/core` (Task 2, Steps 1, 3, 4, 6) — copy them verbatim into each package directory. Only `package.json` differs per package (the `name` field). The `scripts` block in every `package.json` is identical to core's (Task 2, Step 2).
+Create `react`, `admin`, `adapter-github`, `server`, `cli`. Every package uses **identical** `tsconfig.json`, `tsup.config.ts`, `src/index.ts`, and `src/index.test.ts` files to `@quoin/core` (Task 2, Steps 1, 3, 4, 6) — copy them verbatim into each package directory. Only `package.json` differs per package (the `name` field). The `scripts` block in every `package.json` is identical to core's (Task 2, Step 2).
 
 **Files:**
 - Create (×5): `packages/<pkg>/package.json`, `packages/<pkg>/tsconfig.json`, `packages/<pkg>/tsup.config.ts`, `packages/<pkg>/src/index.ts`, `packages/<pkg>/src/index.test.ts`
@@ -271,18 +271,18 @@ where `<pkg>` ∈ `react`, `admin`, `adapter-github`, `server`, `cli`.
 
 **Interfaces:**
 - Consumes: the package template from Task 2.
-- Produces: five more buildable, smoke-tested ESM packages with the exact names `@ourcms/react`, `@ourcms/admin`, `@ourcms/adapter-github`, `@ourcms/server`, `@ourcms/cli`.
+- Produces: five more buildable, smoke-tested ESM packages with the exact names `@quoin/react`, `@quoin/admin`, `@quoin/adapter-github`, `@quoin/server`, `@quoin/cli`.
 
 - [ ] **Step 1: Create the five `package.json` files**
 
 `packages/react/package.json`, `packages/admin/package.json`, `packages/adapter-github/package.json`, `packages/server/package.json`, `packages/cli/package.json`: each is **byte-for-byte the core `package.json` (Task 2, Step 2) with the `name` field changed** to, respectively:
 
 ```
-@ourcms/react
-@ourcms/admin
-@ourcms/adapter-github
-@ourcms/server
-@ourcms/cli
+@quoin/react
+@quoin/admin
+@quoin/adapter-github
+@quoin/server
+@quoin/cli
 ```
 
 - [ ] **Step 2: Copy the template files into each of the five packages**
@@ -291,7 +291,7 @@ For each `<pkg>` in `react admin adapter-github server cli`, create:
 - `packages/<pkg>/tsconfig.json` — identical to `packages/core/tsconfig.json`
 - `packages/<pkg>/tsup.config.ts` — identical to `packages/core/tsup.config.ts`
 - `packages/<pkg>/src/index.ts` — identical to `packages/core/src/index.ts` (`export const version = '0.0.0'`)
-- `packages/<pkg>/src/index.test.ts` — identical to `packages/core/src/index.test.ts`, except change the `describe` label from `'@ourcms/core'` to `'@ourcms/<pkg>'`.
+- `packages/<pkg>/src/index.test.ts` — identical to `packages/core/src/index.test.ts`, except change the `describe` label from `'@quoin/core'` to `'@quoin/<pkg>'`.
 
 - [ ] **Step 3: Install so pnpm picks up the new workspace packages**
 
@@ -371,7 +371,7 @@ Expected: PASS — no errors across all six packages.
 
 - [ ] **Step 5: Verify ESLint actually catches a violation (sanity check)**
 
-Temporarily add `const _unused: number = 1` to `packages/core/src/index.ts`, then run `pnpm --filter @ourcms/core lint`.
+Temporarily add `const _unused: number = 1` to `packages/core/src/index.ts`, then run `pnpm --filter @quoin/core lint`.
 Expected: FAIL with `@typescript-eslint/no-unused-vars`. Then **remove the line** and re-run; Expected: PASS.
 
 - [ ] **Step 6: Commit**
@@ -744,7 +744,7 @@ git commit -m "ci: add turbo verification and changesets release workflows"
 - [ ] **Step 1: Create `README.md`**
 
 ````markdown
-# OurCMS
+# Quoin
 
 Git-based CMS + React visual editor. pnpm + Turborepo monorepo.
 
@@ -754,12 +754,12 @@ See the design spec: `docs/superpowers/specs/2026-06-23-git-cms-visual-editor-de
 
 | Package | Purpose |
 | --- | --- |
-| `@ourcms/core` | Framework-neutral content model, schema, adapter/auth interfaces |
-| `@ourcms/react` | `useField`/`useBlock` runtime, edit context, iframe canvas host |
-| `@ourcms/admin` | Admin SPA / editor UI (shadcn) |
-| `@ourcms/adapter-github` | GitHub adapter (client + server halves) |
-| `@ourcms/server` | Mountable backend handlers (auth + adapter server half) |
-| `@ourcms/cli` | Scaffolding + codegen |
+| `@quoin/core` | Framework-neutral content model, schema, adapter/auth interfaces |
+| `@quoin/react` | `useField`/`useBlock` runtime, edit context, iframe canvas host |
+| `@quoin/admin` | Admin SPA / editor UI (shadcn) |
+| `@quoin/adapter-github` | GitHub adapter (client + server halves) |
+| `@quoin/server` | Mountable backend handlers (auth + adapter server half) |
+| `@quoin/cli` | Scaffolding + codegen |
 
 `apps/web` (added in a later plan) is the example site + project promo/docs page.
 
@@ -794,7 +794,7 @@ git commit -m "docs: add root readme and verify the full check pipeline"
 
 **Spec coverage (against §3.1, §3.1.1, §3.4):**
 - pnpm workspaces → Task 1. Turborepo → Task 1. ✓
-- Six `@ourcms/*` package skeletons with correct names → Tasks 2–3. ✓
+- Six `@quoin/*` package skeletons with correct names → Tasks 2–3. ✓
 - `apps/*` workspace glob present, app deferred → Task 1 (glob) + noted out-of-scope. ✓
 - Changesets per-package semver → Task 7. ✓
 - ESLint → Task 4; Prettier → Task 5; Knip → Task 6. ✓
@@ -804,4 +804,4 @@ git commit -m "docs: add root readme and verify the full check pipeline"
 
 **Placeholder scan:** No TBD/TODO/"handle edge cases". The one prose note (Task 6, Step 4) gives concrete guidance for a known Knip stub edge and resolves to "leave config as written and proceed." Acceptable.
 
-**Type/name consistency:** Package names are identical everywhere (`@ourcms/<pkg>`). The `version` export and its test are consistent across Tasks 2–3. Root scripts referenced in Task 9/10 (`check`, `format:check`, `knip`, `release`, `version-packages`) all exist as of Task 1/4/5/6/7.
+**Type/name consistency:** Package names are identical everywhere (`@quoin/<pkg>`). The `version` export and its test are consistent across Tasks 2–3. Root scripts referenced in Task 9/10 (`check`, `format:check`, `knip`, `release`, `version-packages`) all exist as of Task 1/4/5/6/7.
