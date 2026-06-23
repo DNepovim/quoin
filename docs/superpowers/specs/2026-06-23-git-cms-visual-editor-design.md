@@ -422,14 +422,19 @@ Each collection **defines fields**; every field has a **type** resolved from a s
 collection with a `blocks` field, and a structured document (e.g. a post) can mix scalar fields,
 groups, references, and a `blocks` body.
 
-**File mapping** (Astro-content-collections friendly), per-collection `format: 'json' | 'mdx'`:
+**Storage is configured per collection** — both the location (`path`) and the serialization
+(`format: 'json' | 'mdx'`) are set on each collection, independently. `path` is the collection's
+base path (default `content/<collectionName>`); set it to e.g. `src/content/blog` to drop files
+straight into an Astro content collection, or `data/settings` for config-style data. The slug/locale
+naming rules apply *within* `path`:
 
 | Collection | Without i18n | With i18n (document-per-locale) |
 |---|---|---|
-| single | `content/<name>.<ext>` | `content/<name>/<locale>.<ext>` |
-| multiple | `content/<collection>/<slug>.<ext>` | `content/<collection>/<locale>/<slug>.<ext>` |
+| single | `<path>.<ext>` | `<path>/<locale>.<ext>` |
+| multiple | `<path>/<slug>.<ext>` | `<path>/<locale>/<slug>.<ext>` |
 
-The `draft` flag lives in content and excludes entries from production builds until toggled.
+`<ext>` follows `format` (`.json` or `.mdx`). The `draft` flag lives in content and excludes entries
+from production builds until toggled.
 
 ## 6.1 Admin configuration model (collections · fields · inputs)
 
@@ -446,6 +451,7 @@ defineConfig({
     home: {
       type: 'single',
       label: 'Home',
+      path: 'src/content/home',          // → src/content/home.json
       format: 'json',
       fields: {
         hero: { type: 'text', label: 'Headline', required: true },
@@ -455,6 +461,7 @@ defineConfig({
     posts: {
       type: 'multiple',
       label: 'Blog',
+      path: 'src/content/blog',          // → src/content/blog/<locale>/<slug>.mdx
       format: 'mdx',
       slug: { from: 'title' },          // slug source → filename
       list: { columns: ['title', 'date', 'draft'], search: ['title'], sort: '-date' },
@@ -472,6 +479,9 @@ defineConfig({
 
 - **single** → renders the edit form straight from the menu; **multiple** → renders a list (columns,
   search, sort from `list`) then the item form. Items map to files per the table above.
+- **`path` and `format` are per-collection and independent** — each collection chooses its own base
+  location and JSON-vs-MDX serialization. This lets one project mix, e.g., `src/content/blog/*.mdx`
+  (Astro content collection) with `data/settings.json` (config-style singleton) under one admin.
 
 ### Shared input registry (one system everywhere)
 
