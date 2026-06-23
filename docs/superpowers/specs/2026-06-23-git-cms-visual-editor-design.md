@@ -36,12 +36,14 @@ Both ship as a versioned npm package suite from our own monorepo and are importe
 
 ### Tooling defaults (revisitable during per-package specs)
 
-- **Richtext:** Tiptap (React-native, headless)
-- **Drag/drop:** dnd-kit
-- **Admin UI:** Radix primitives + Tailwind (headless, light)
-- **Editor state:** Zustand + Immer, command pattern for undo/redo
-- **Validation:** Zod (shared between runtime and codegen)
-- **Media:** pluggable media store; default commits binaries to a configured repo path
+- **Admin UI:** **ported from the Strelka `@strelka/admin-ui` library** (see §5.1) — same components, behavior, and visual design, with **Emotion styled-components rewritten to Tailwind**.
+- **Richtext:** Tiptap (React-native, headless) — adds rich text on top of Strelka's plain-text inline editing (`use-editable`).
+- **Drag/drop:** dnd-kit (already used by Strelka — no change).
+- **Headless primitives:** Headless UI (already used by Strelka) instead of Radix.
+- **Form/editor state:** Formik (as Strelka uses) for the active document's field values; undo/redo deferred (layered on Formik state snapshots later) — this supersedes the earlier Zustand + Immer pick.
+- **Tables:** `@tanstack/react-table` (as Strelka uses).
+- **Validation:** Zod (shared between runtime and codegen).
+- **Media:** pluggable media store; default commits binaries to a configured repo path.
 
 ## 3. Architecture
 
@@ -164,6 +166,60 @@ export const Shell     = SiteLayout                     // header/footer/body cl
 - **Block CRUD + reorder:** drag-and-drop via dnd-kit. **Undo/redo:** command pattern over a Zustand+Immer store.
 - **Richtext:** Tiptap (headless), serialized appropriately per content shape (HTML/JSON for block-pages; MDX-compatible for MDX collections).
 
+## 5.1 Admin UI — ported from Strelka `@strelka/admin-ui` (Emotion → Tailwind)
+
+`@ourcms/admin`'s UI layer is **ported from the existing Strelka admin-ui library**
+(`DNepovim/strelka-frontend`, branch `admin`, `libs/admin`). Components are kept **as-is in
+structure, behavior, and visual design**; the only systematic change is **replacing Emotion
+styled-components with Tailwind utility classes**. The Strelka library is also a strong
+validation of this design — its `EditorContext` + `useValue` + `AddFields` pattern is the same
+"inline-edit a field → extra fields appear in the sidebar" model we designed independently.
+
+### Adopt vs. adapt
+
+- **Adopt as-is (port to Tailwind):** the components, their markup, interaction, and look.
+- **Adapt to our architecture:** Strelka renders the block preview directly in the admin's own
+  DOM and binds via Formik paths (`blocks[order].fields.name.value`) against a Firebase backend.
+  We keep our **iframe-portal canvas** (§5), our **isomorphic `useField`** (Strelka's `useValue`
+  is editor-only; ours also returns plain values on the public Astro site), our **git adapters**
+  (§7), and **Model 2 auth** (§8). So the ported `BlockEditorPreview` renders into the iframe
+  canvas, and `useField` generalizes `useValue`.
+
+### Component inventory to port
+
+| Strelka component | Role | Notes for port |
+|---|---|---|
+| `EditorContext` (`useValue`, `EditorProvider`, reducer) | inline-edit registry + sidebar field registration | becomes the basis of `@ourcms/react` `EditContext` + `useField` |
+| `BlockEditor` | preview (4fr) + `AddFields` sidebar (1fr) grid | Tailwind grid; preview hosted in iframe canvas |
+| `BlockEditorPreview` | renders blocks from `blockDefs` registry, sortable | |
+| `BlockSortableWrapper` / `BlockSortableItem` | dnd-kit reorder + per-block controls (move ↑/↓, add ↑/↓, remove) | dnd-kit kept; sensors must use the iframe document (§5 gotchas) |
+| `Repeater` / `SortableWrapper` | nested repeatable fields | |
+| `AddFields` | renders a focused field's extra inputs in the sidebar | |
+| `form/Field`, `TextInput`, `TextAreaInput`, `SelectInput`, `ToggleInput`, `TitleInput`, `EditableUrl` | Formik-bound form inputs | port styling; keep Formik binding; `SelectInput` is currently commented out and must be implemented |
+| `Sidebar`, `Navigation`, `UserBox`, `UserPicture` | admin chrome / nav | |
+| `Table` (+`HeadCell`/`BodyCell`/`Title`/`Date`/`EmptyCell`) | tanstack-table list views | |
+| `ButtonGroup`, `Button`/`ButtonLink`, `SimpleButton` | actions | |
+| `Popover` (react-tiny-popover), `Disclosure`, `SiteHeader`, `PageSection` | misc layout/overlay | `Disclosure` already wires dnd-kit `useSortable` |
+| `blockDefs` (`Block`, `BlockDef`, `AdminFields`, `GroupDef`/`FieldDef`, `InputDefs`) | block/field definition types | reconcile with our hybrid schema (§4) |
+
+### Design tokens → Tailwind theme
+
+Carry Strelka's `theme.ts` / `global.ts` into `tailwind.config` + a base layer:
+
+- **Font:** `"Noto Sans Mono", monospace` (body default).
+- **Border:** `1px solid #ccc` (the ubiquitous flat border — map to a `border-default` token).
+- **Colors:** `brand #ccc`, `backgroundGray #eee`, `text #000`, `danger #f00`, `bodyBackground #f8f8f8`, `green #93b685`.
+- **Surfaces:** white cards on `#f8f8f8` body; `4px` radius on the editor preview; `circled` buttons fully rounded.
+- **Motion:** `~300ms ease-in-out` transitions (sidebar collapse, disclosure, toggle).
+
+### Dependencies retained from Strelka (replacing Emotion with Tailwind)
+
+`@dnd-kit/core` · `@dnd-kit/sortable` · `@dnd-kit/modifiers` · `@dnd-kit/utilities` · `@headlessui/react`
+· `@tanstack/react-table` · `formik` · `react-textarea-autosize` · `use-editable` · `react-tiny-popover`
+· `react-toggle` (or reimplement with Tailwind) · `react-icons` · `webalize` · `uuid` · `lodash`.
+Removed: `@emotion/react`, `@emotion/styled`, `@emotion/is-prop-valid`, `@remix-run/react`
+(routing is admin-SPA-specific, not Remix).
+
 ## 6. Content model
 
 Two content shapes, both mapping to git files (Astro-content-collections friendly):
@@ -214,7 +270,7 @@ Adds self-service user invites, persisted/revocable sessions, roles/permissions,
 ## 10. Implementation team (max 3 agents)
 
 1. **Core/Schema architect** — `@ourcms/core`, schema + Zod validation, `@ourcms/cli` codegen (dry-render + config extraction), adapter interface, `@ourcms/adapter-github` + `@ourcms/server` (GitHub App, Tier 1 auth).
-2. **Editor/DX engineer** — `@ourcms/react` runtime (`useField`/`useBlock`, `EditContext`), iframe canvas host, in-place editing, dnd-kit reorder, sidebar, Tiptap richtext, undo/redo.
+2. **Editor/DX engineer** — `@ourcms/react` runtime (`useField`/`useBlock`, `EditContext`, generalizing Strelka's `useValue`), iframe canvas host, in-place editing, dnd-kit reorder, sidebar, Tiptap richtext. **Owns the Strelka `admin-ui` → Tailwind port** (§5.1).
 3. **Integration & docs** — `@ourcms/admin` assembly, the end-to-end contract, example Astro site, generated-types glue, tests, and DX documentation.
 
 ## 11. Suggested build order (sub-projects, each its own spec → plan → implementation)
@@ -234,3 +290,5 @@ Adds self-service user invites, persisted/revocable sessions, roles/permissions,
 - Richtext serialization formats per content shape (block-page JSON vs MDX collections).
 - Allowlist format and session/token lifetimes for Tier 1 auth.
 - Media path conventions and large-binary handling on GitHub.
+- Reconciling Strelka's `blockDefs`/`AdminFields` types with our hybrid schema (§4), and how Formik form state coexists with (eventual) command-pattern undo/redo.
+- Whether to keep `react-toggle` / `react-tiny-popover` or reimplement them with Tailwind + Headless UI during the port.
