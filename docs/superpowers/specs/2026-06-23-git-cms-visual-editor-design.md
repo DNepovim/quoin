@@ -230,9 +230,12 @@ HSL tokens (finalized during implementation):
 - **Font:** `"Noto Sans Mono", sans-serif` as the admin default (set on shadcn's font variable), weights 400/600, loaded from Google Fonts — copied verbatim from Strelka (see exact spec below).
 - **Radius:** small/sharp (`--radius` ≈ `4px`) to match Strelka's flat look; `circled` actions fully rounded.
 - **Motion:** ~300ms ease-in-out (sidebar collapse, disclosure, toggle).
-- **Dark mode scope:** toggling `.dark` themes the **admin chrome only**. The **iframe canvas is
-  never themed by the admin** — it renders the user's real site CSS/`Shell` (§5), so the canvas
-  always reflects production design regardless of the admin's light/dark setting.
+- **Dark mode scope:** dark mode affects the **admin UI only — never the rendered website**.
+  Toggling `.dark` themes the admin chrome (sidebar, toolbars, field sidebar, dialogs) and nothing
+  else. The **iframe canvas is never themed by the admin**: it renders the user's real site
+  CSS/`Shell` (§5), so the block preview always reflects the production website design regardless
+  of the admin's light/dark setting. The public Astro site is entirely unaffected — admin theming
+  state never reaches it.
 - **Toggle mechanism:** the admin is a client SPA, so a simple class toggle on the admin root +
   `localStorage` persistence (next-themes-style behavior without requiring Next).
 
