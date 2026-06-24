@@ -48,6 +48,20 @@ Both ship as a versioned npm package suite from our own monorepo and are importe
 - **Validation:** Zod (shared between runtime and codegen).
 - **Media:** pluggable media store; default commits binaries to a configured repo path.
 
+### Modern stack baseline (pinned)
+
+Greenfield-2026 versions, deliberately current:
+
+- **React 19 + the React Compiler** — auto-memoization removes memo boilerplate across the editor and
+  defuses the heavy-canvas re-render concern (the compiler is enabled for `@quoin/react` + `@quoin/admin`).
+- **Zod 4** — faster validation, smaller bundle; the shared schema layer for fields + codegen.
+- **Astro 5 Content Layer API + Server Islands** — Content Layer is how the example site reads our
+  JSON/MDX collections at build; Server Islands cover any per-block dynamic rendering.
+- **Vitest 3 browser mode** — real-DOM component testing for the iframe canvas and inputs (not jsdom).
+- **Tailwind v4** (Oxide, CSS-first `@theme`), **TypeScript 5.9**, **Node ≥ 22**.
+- *Watch, not yet adopted:* tsdown/Rolldown (keep tsup for now), Biome (keep ESLint+Prettier for Astro
+  maturity), `tsgo` native TS compiler (preview).
+
 ## 3. Architecture
 
 ### 3.1 Our product — pnpm monorepo (publishable packages + one example/promo app)
@@ -159,7 +173,7 @@ my-site/                              one repo, one deploy (Astro)
       api/quoin/[...path].ts            mounts @quoin/server handlers (auth + adapter)
   quoin.config.ts                       adapter + auth + collections config
   quoin/generated/                   generated types + block/schema manifest (from @quoin/cli)
-  content/                            JSON/MDX written by the adapter (read by Astro at build)
+  content/                            JSON/MDX written by the adapter (read via Astro 5 Content Layer)
 ```
 
 The same `src/blocks/*` are imported by **both** Astro pages (build-time render, zero JS; code-split away from public bundles) and the admin SPA (client-only React). No monorepo or workspace wiring required. Monorepo with `apps/web + apps/admin + packages/blocks` is documented as an advanced opt-in for independently-deployed admins.
@@ -406,9 +420,10 @@ These are the verbatim values from Strelka (`apps/admin/app/root.tsx`, `libs/adm
 
 ### Dependencies
 
-Added: `shadcn/ui` components (Radix primitives), `class-variance-authority`, `tailwind-merge`,
-`clsx`, `lucide-react`, `react-hook-form`, `@hookform/resolvers`, `zustand`, `immer`, `zod`,
-`@dnd-kit/*`, `@tanstack/react-table`, `use-editable`, `@tiptap/*`.
+Added: `react@19` (+ the **React Compiler** babel/swc plugin), `shadcn/ui` components (Radix
+primitives), `class-variance-authority`, `tailwind-merge`, `clsx`, `lucide-react`, `react-hook-form`,
+`@hookform/resolvers`, `zustand`, `immer`, `zod@4`, `@dnd-kit/*`, `@tanstack/react-table`,
+`use-editable`, `@tiptap/*`.
 Not used (vs. Strelka): `@emotion/*`, `formik`, `@headlessui/react`, `react-toggle`,
 `react-tiny-popover`, `@remix-run/react`.
 
