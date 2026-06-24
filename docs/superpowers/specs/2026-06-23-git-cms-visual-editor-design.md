@@ -93,7 +93,8 @@ OG image generation, `astro-icon`, `swup`). It serves **two purposes at once**:
 
 1. **Dogfood / reference integration** — a real Astro site that consumes our published packages
    exactly as a user would (`src/blocks/*`, `/admin` route, `/api/quoin/*`, `quoin.config.ts`),
-   proving the end-to-end story (§3.2) and exercising both content models (§6).
+   proving the end-to-end story (§3.2) and exercising the unified collections model — both `single`
+   and `multiple`, including a `blocks` field (§6).
 2. **Project landing + docs** — the public promotional page (overview, links, docs) for the
    project itself, authored as CMS content so the site demonstrates the CMS by *being* managed by it.
 
@@ -179,7 +180,7 @@ Nx after comparison:
 |---|---|---|---|
 | Layer | package manager / linking | task graph + local/remote caching, `--affected` | task graph + caching + generators, plugins, executors |
 | Setup / lock-in | built-in | low, one config | higher, opinionated, more lock-in |
-| Fit for ~6 libs + 1 app | base | ideal — fast cached `build/test/lint`, minimal ceremony | overkill; Astro support is community-plugin-based |
+| Fit for ~10 packages + 1 app | base | ideal — fast cached `build/test/lint`, minimal ceremony | overkill; Astro support is community-plugin-based |
 
 Rationale: our repo is a handful of publishable packages plus one example app; Turborepo's caching
 and affected-graph give the CI wins with almost no ceremony, and runs Astro/`tsup` builds as opaque
@@ -300,7 +301,7 @@ export const Shell     = SiteLayout                     // header/footer/body cl
 - Selection/hover overlays render **inside** the iframe (so they track scroll/layout); the editor chrome (sidebar, toolbar) lives in the **parent** document.
 - **Gotchas to handle deliberately:** pointer events / `getBoundingClientRect` are relative to the iframe — dnd-kit and overlays must use the iframe's `document`/`window`; fonts must be injected or text metrics drift; contentEditable selection APIs operate on the iframe document.
 - **Block CRUD + reorder:** drag-and-drop via dnd-kit. **Undo/redo:** command pattern over a Zustand+Immer store.
-- **Richtext:** Tiptap (headless), serialized appropriately per content shape (HTML/JSON for block-pages; MDX-compatible for MDX collections).
+- **Richtext:** Tiptap (headless), serialized appropriately per collection `format` (HTML/JSON for `json` collections; MDX-compatible for `mdx` collections).
 
 ## 5.1 Admin UI — shadcn/ui themed to the Strelka design language (with dark mode)
 
@@ -324,9 +325,10 @@ which we re-implement against shadcn + our own state layer.
 
 ### State & forms (no Formik)
 
-- **Block-page editor:** a **Zustand + Immer** store is the single source of truth for the block
-  tree, ordering, and field values. Inline-canvas edits (`use-editable` / Tiptap) and sidebar
-  shadcn inputs both write to this store. A **command pattern** over the store gives undo/redo.
+- **Blocks-field editor (the visual canvas):** a **Zustand + Immer** store is the single source of
+  truth for the block tree, ordering, and field values. Inline-canvas edits (`use-editable` / Tiptap)
+  and sidebar shadcn inputs both write to this store. A **command pattern** over the store gives
+  undo/redo.
 - **Self-contained forms** (login, collection documents): **react-hook-form + Zod** with shadcn's
   `Form`/`FormField` components.
 - **`useField` generalizes Strelka's `useValue`:** editor-only in Strelka; ours is **isomorphic**
@@ -588,11 +590,21 @@ pending changes don't follow you across devices until published.
 
 ## 7. Git & adapters
 
-- **Adapter interface** (`@quoin/core`): `list`, `read`, `write`, `delete`, `uploadMedia` (exact surface defined in the adapter spec). Designed for **direct commit + optional drafts**; no branch/PR semantics in v1.
+- **Adapter interface** (`@quoin/core`): read side — `list`, `read`; write side — a single
+  **`commit(changeset)`** that applies a batch of file writes, deletes, and binary (media) additions
+  as **one git commit** (exact surface in the adapter spec). The batch shape is precisely what lets a
+  single **Publish** (§6.2) flush the whole working set atomically. **Direct commit + optional
+  drafts**; no branch/PR semantics in v1.
 - **GitHub adapter** (`@quoin/adapter-github`) is **server-backed**, with two halves:
-  - *Client half* (in the admin): calls backend endpoints (`save`, `list`, `read`, `upload`).
-  - *Server half* (in `@quoin/server`, mounted in Astro API routes): validates the session, then uses the **GitHub App** installation token to commit. Commits are authored with the editor's name/email so history attributes the human, while the App is the committer.
-- **Write path:** admin (browser) → `/api/quoin/save` → session check → GitHub App commit.
+  - *Client half* (in the admin): `list`/`read` for browsing & loading documents; on Publish, sends
+    the entire **changeset** to the server.
+  - *Server half* (in `@quoin/server`, mounted in Astro API routes): validates the session, then uses
+    the **GitHub App** installation token to create **one commit** from the changeset (via the git
+    tree API). Authored with the editor's name/email so history attributes the human, while the App
+    is the committer.
+- **Write path:** edits autosave to the local working set (§6.2); **Publish** → `/api/quoin/publish`
+  (the full changeset) → session check → GitHub App creates a single commit. Reads (`list`/`read`)
+  are per-call.
 - **Media:** pluggable media store. **Default commits binaries to a configurable repo path** (e.g.
   `src/assets`, `public/uploads`) via the adapter; the `image`/media field stores a **media object
   `{ src, alt, width, height }`** so alt-text and dimensions travel with the content (Astro +
@@ -632,9 +644,9 @@ Adds self-service user invites, persisted/revocable sessions, roles/permissions,
 
 ## 10. Implementation team (max 3 agents)
 
-1. **Core/Schema architect** — `@quoin/core`, schema + Zod validation, `@quoin/cli` codegen (dry-render + config extraction), adapter interface, `@quoin/adapter-github` + `@quoin/server` (GitHub App, Tier 1 auth).
-2. **Editor/DX engineer** — `@quoin/react` runtime (`useField`/`useBlock`, `EditContext`, generalizing Strelka's `useValue`), iframe canvas host, in-place editing, dnd-kit reorder, Tiptap richtext, Zustand+Immer editor store with undo/redo. **Builds `@quoin/admin` on shadcn/ui themed to the Strelka design language, incl. dark mode** (§5.1).
-3. **Integration & docs** — `@quoin/admin` assembly, the end-to-end contract, `apps/web` (the astro-starter-based example + promo/docs site), monorepo tooling (Turborepo, Changesets, ESLint/Prettier/Knip/commitlint/Husky), generated-types glue, tests, and DX documentation.
+1. **Core/Schema architect** — `@quoin/core` (content model, `defineConfig`/`defineInput`, the adapter interface incl. batch `commit(changeset)`, `AuthProvider`), Zod validation, `@quoin/cli` codegen + generators, `@quoin/adapter-github` + `@quoin/server` (GitHub App, Tier 1 auth, single-commit Publish).
+2. **Editor/DX engineer** — `@quoin/react` runtime (`useField`/`useBlock`, `EditContext`, generalizing Strelka's `useValue`), iframe canvas host, in-place editing, dnd-kit reorder, Tiptap richtext, Zustand+Immer editor store with undo/redo + local working set. **Builds `@quoin/admin` on shadcn/ui themed to the Strelka design language, incl. dark mode** (§5.1). Supports `@quoin/mcp`'s render→screenshot via the canvas.
+3. **Integration & docs** — `@quoin/admin` assembly, the end-to-end contract, `apps/web` (astro-starter example + promo/docs site), the **AI toolkit** (`@quoin/mcp`, the Claude Code plugin, scaffolded `AGENTS.md`/`llms.txt`, §12), monorepo + **config packages** tooling (Turborepo, Changesets, ESLint/Prettier/Knip/commitlint/Husky), generated-types glue, tests, and DX docs.
 
 ## 11. Suggested build order (sub-projects, each its own spec → plan → implementation)
 
@@ -697,12 +709,12 @@ Edit-time/in-admin AI assist (copy, alt-text, translation, block suggestions) �
 
 ## 13. Open items deferred to per-package specs
 
-- Exact adapter method signatures and content-file layout conventions.
+- Exact adapter method signatures — including the **`changeset` shape** for batch `commit` (text writes, deletes, binary additions) and content-file layout conventions.
 - `useField` field-type catalog and per-type return shapes.
 - Codegen mechanism detail: dry-render vs static analysis (and empty-state handling).
-- Richtext serialization formats per content shape (block-page JSON vs MDX collections).
+- Richtext serialization formats per collection `format` (`json` vs `mdx`).
 - Allowlist format and session/token lifetimes for Tier 1 auth.
 - Media path conventions and large-binary handling on GitHub.
 - Reconciling Strelka's `blockDefs`/`AdminFields` field-definition concepts with our hybrid schema (§4).
 - Final shadcn theme token values for light + dark, and the exact monospace/radius treatment to match the Strelka aesthetic.
-- The boundary between the Zustand+Immer editor store (block-page editing) and react-hook-form (self-contained forms) — when a collection document embeds a blocks-field, which owns state.
+- The boundary between the Zustand+Immer editor store (blocks-field editing) and react-hook-form (self-contained forms) — when a collection document embeds a blocks field, which owns state.
