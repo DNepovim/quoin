@@ -60,7 +60,8 @@ Greenfield-2026 versions, deliberately current:
 - **Vitest 3 browser mode** — real-DOM component testing for the iframe canvas and inputs (not jsdom).
 - **Tailwind v4** (Oxide, CSS-first `@theme`), **TypeScript 5.9**, **Node ≥ 22**.
 - *Watch, not yet adopted:* tsdown/Rolldown (keep tsup for now), Biome (keep ESLint+Prettier for Astro
-  maturity), `tsgo` native TS compiler (preview).
+  maturity), **oxlint** (evaluated — can't cover the type-aware `strictTypeChecked` rules or `.astro`
+  linting; a hybrid oxlint+ESLint was considered and declined for now), `tsgo` native TS compiler (preview).
 
 ## 3. Architecture
 
