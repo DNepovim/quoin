@@ -33,6 +33,7 @@ Both ship as a versioned npm package suite from our own monorepo and are importe
 | 8 | Auth model | **Model 2**: separate admin login + **GitHub App** for commits (browser never holds a GitHub token). |
 | 9 | Auth storage default | **Tier 1 (no DB)**: stateless JWT session (httpOnly cookie) + static config allowlist + GitHub App key in env. Better Auth + DB is the Tier 2 upgrade. |
 | 10 | Backend packaging | Mounted in the user's Astro API routes (`/api/quoin/*`); rides along with the site's serverless functions. |
+| 11 | AI-native DX | First-class AI tooling (§12): scaffolded `AGENTS.md`/`.cursor`/`llms.txt` + types/Zod/codegen guardrails; **agent skills** (create-block, design-website, …); **`@quoin/mcp`** (dev/design scope) with a render→screenshot loop; **`@quoin/cli` generators**. Distributed as a **Claude Code plugin** + standalone MCP + scaffolded files. Edit-time/in-admin AI assist out of scope for v1. |
 
 ### Tooling defaults (revisitable during per-package specs)
 
@@ -61,11 +62,16 @@ quoin/                                  (our product repo)
     admin/       @quoin/admin           the admin SPA / editor UI (shadcn; mounted client:only)
     adapter-github/ @quoin/adapter-github  GitHub adapter — client half + server half
     server/      @quoin/server          mountable backend handlers (auth + adapter server half)
-    cli/         @quoin/cli             scaffolding, codegen (dry-render + config extraction)
+    cli/         @quoin/cli             scaffolding, codegen, generators (`quoin add …`),
+                                         scaffolds AGENTS.md/.cursor rules/llms.txt (§12)
+    mcp/         @quoin/mcp             dev/design MCP server: schema introspection, scaffold,
+                                         validate/typecheck, render→screenshot (§12)
   packages/config/                       shared, publishable config packages (also for end users):
     tsconfig/        @quoin/tsconfig         tsconfig bases (base.json, react.json, astro.json)
     eslint-config/   @quoin/eslint-config    ESLint flat-config presets (base, react)
     prettier-config/ @quoin/prettier-config  Prettier config
+  plugin/                                Claude Code plugin: bundles skills + slash commands +
+                                         @quoin/mcp; shared skill defs reused by the CLI scaffolder
   apps/
     web/                                 the ONLY app — example Astro site + project promo/docs
   package.json · pnpm-workspace.yaml · turbo.json · .changeset/ · commitlint.config ·
@@ -637,9 +643,59 @@ Adds self-service user invites, persisted/revocable sessions, roles/permissions,
 3. **Admin shell** (`admin`) — block CRUD/reorder, sidebar, richtext, undo/redo, wired to the runtime.
 4. **GitHub adapter + server + Tier 1 auth** (`adapter-github`, `server`) — persistence and login.
 5. **Astro integration + `apps/web`** — scaffold the example/promo/docs app from astro-starter (§3.1.2): the monospace landing block-page (reference block library), the in-memory-adapter live playground ("Edit this page"), the custom MDX docs collection, build-time render, `/admin` route, API routes, end-to-end. (Monorepo tooling — pnpm + Turborepo + Changesets + lint/format/commit hooks + the config packages — is set up first, in step 0/1.)
-6. **(Later)** Tier 2 auth, additional adapters/media stores, additional editor runtimes.
+6. **AI toolkit** (`@quoin/mcp`, `plugin/`, CLI generators + scaffolded `AGENTS.md`/`llms.txt`) — §12. Build after `cli`/`react`/`admin` exist (the MCP renders via the runtime and wraps the generators). The render→screenshot loop depends on the iframe canvas (step 2).
+7. **(Later)** Tier 2 auth, additional adapters/media stores, additional editor runtimes, edit-time AI assist + content-ops MCP.
 
-## 12. Open items deferred to per-package specs
+## 12. AI-native developer experience
+
+Quoin is built to be operated by AI coding agents — to **build the app** and to **produce good
+design** with equal ease. Three pillars (edit-time/in-admin AI assist is **out of scope for v1**).
+
+### Pillars
+
+1. **Context & guardrails.** `create quoin` scaffolds project-aware **`AGENTS.md`**, **`.cursor/rules`**,
+   and **`llms.txt`** encoding Quoin conventions (isomorphic `useField`, `block.config.ts`,
+   the `quoin.config.ts` collection/field model, the input registry, design tokens, value-is-JSON,
+   file layout) *plus* the project's own collections/blocks. **Strong types + Zod + codegen** (§4.5)
+   are the primary correctness guardrail — generated types make agent code self-checking; `tsc`/
+   ESLint/Zod give fast feedback.
+2. **Agent skills.** Packaged, invokable procedures (below).
+3. **MCP + generators + visual feedback.** `@quoin/mcp` (dev/design scope) exposes schema
+   introspection, scaffolding (wrapping the CLI generators), `validate`/`typecheck`, and
+   **`render_block`/`render_page` → screenshot** for the design-iteration loop. Generators live in
+   `@quoin/cli` (`quoin add block|collection|input|page`).
+
+### Skills
+
+- **Dev:** `create-block`, `create-collection`, `create-input`, `create-admin-page`, `setup`.
+- **Design** (lean on the render→screenshot loop): `design-website`, `design-block`, `theme`, `polish`.
+- **Content:** `seed-content`, `write-copy`.
+
+### Distribution (layered)
+
+- **Claude Code plugin** (ships from the repo) bundling the skills + slash commands + the MCP server
+  — the first-class Claude Code experience (`/plugin install`).
+- **`@quoin/mcp`** published standalone so Cursor/Windsurf/any MCP client (and the plugin) can use it.
+- **`create quoin`** scaffolds editor-agnostic, project-aware `AGENTS.md` + `.cursor/rules` + `llms.txt`
+  into the user's repo (owned/editable by them).
+- **`@quoin/cli`** houses the generators (`quoin add …`), invoked by both skills and humans.
+- Skill definitions live in **one shared source** consumed by both the plugin and the CLI scaffolder
+  (no duplication).
+
+### Why this makes AI design *good*, not just functional
+
+The differentiator is the **render → screenshot → critique loop**: agents *see* their output (via the
+MCP using the iframe canvas / a headless browser) and iterate, instead of generating markup blind.
+Paired with a curated design-token system, a block/template **registry** (shadcn-style
+`quoin add block hero` from a vetted catalog), and a **block gallery / preview route** as screenshot
+targets.
+
+### Out of scope (v1)
+
+Edit-time/in-admin AI assist (copy, alt-text, translation, block suggestions) — a different audience
+(content editors), deferred. The content-operations MCP is deferred with it.
+
+## 13. Open items deferred to per-package specs
 
 - Exact adapter method signatures and content-file layout conventions.
 - `useField` field-type catalog and per-type return shapes.
