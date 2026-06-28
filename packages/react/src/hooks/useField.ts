@@ -41,11 +41,12 @@ export function useField(def: FieldInput): FieldReturn {
     (s) => (ctx ? s.getValue(ctx.docKey, path) : undefined),
   )
 
+  const name = def.name
   useEffect(() => {
     if (!ctx || ctx.mode !== 'edit') return
     ctx.store.getState().registerField(ctx.blockId, def)
-    return () => ctx.store.getState().unregisterField(ctx.blockId, def.name)
-  }, [ctx, def, path])
+    return () => ctx.store.getState().unregisterField(ctx.blockId, name)
+  }, [ctx, name, path]) // dep on def.name (stable string) not def object — avoids per-render re-registration
 
   const resolved = value ?? def.default
   const base = shape(def, resolved)

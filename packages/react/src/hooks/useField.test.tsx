@@ -48,6 +48,31 @@ describe('useField — edit mode', () => {
   })
 })
 
+describe('useField — stability (no thrashing)', () => {
+  it('does not re-register the field on plain rerender (inline object literal)', () => {
+    const { store, wrapper } = editWrapper()
+    const { rerender } = renderHook(
+      () => useField({ name: 'title', type: 'text', label: 'Title' }),
+      {
+        wrapper,
+      },
+    )
+    const firstRef = store.getState().getFields('b1')
+    rerender()
+    const secondRef = store.getState().getFields('b1')
+    expect(secondRef).toBe(firstRef)
+    expect(secondRef).toHaveLength(1)
+  })
+})
+
+describe('useField — no provider (fallback store)', () => {
+  it('returns a value without throwing and exposes no setValue', () => {
+    const { result } = renderHook(() => useField({ name: 'x', type: 'text' }))
+    expect(result.current.value).toBeUndefined()
+    expect(result.current.setValue).toBeUndefined()
+  })
+})
+
 describe('useField — public mode', () => {
   it('returns the value with no setValue and does not register', () => {
     const store = createEditorStore()
