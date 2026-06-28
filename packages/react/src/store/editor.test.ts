@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+import { createEditorStore } from './editor'
+
+const doc = () => ({ collection: 'home', data: { title: 'A' }, baseData: { title: 'A' } })
+
+describe('editor store — working set', () => {
+  it('opens a document and reads/writes values', () => {
+    const s = createEditorStore().getState()
+    s.open('home', doc())
+    expect(s.getValue('home', 'title')).toBe('A')
+    s.setValue('home', 'title', 'B')
+    expect(s.getValue('home', 'title')).toBe('B')
+  })
+
+  it('tracks dirty + pending across documents', () => {
+    const store = createEditorStore()
+    const s = () => store.getState()
+    s().open('home', doc())
+    s().open('about', { collection: 'about', data: { x: 1 }, baseData: { x: 1 } })
+    expect(s().pendingKeys()).toEqual([])
+    s().setValue('about', 'x', 2)
+    expect(s().pendingKeys()).toEqual(['about'])
+    expect(s().isDirty('home')).toBe(false)
+  })
+
+  it('discard reverts to base data', () => {
+    const store = createEditorStore()
+    store.getState().open('home', doc())
+    store.getState().setValue('home', 'title', 'B')
+    store.getState().discard('home')
+    expect(store.getState().getValue('home', 'title')).toBe('A')
+    expect(store.getState().isDirty('home')).toBe(false)
+  })
+})
+
+describe('editor store — undo/redo', () => {
+  it('undoes and redoes value changes', () => {
+    const store = createEditorStore()
+    const s = () => store.getState()
+    s().open('home', doc())
+    s().setValue('home', 'title', 'B')
+    s().setValue('home', 'title', 'C')
+    expect(s().getValue('home', 'title')).toBe('C')
+    s().undo()
+    expect(s().getValue('home', 'title')).toBe('B')
+    s().undo()
+    expect(s().getValue('home', 'title')).toBe('A')
+    expect(s().canUndo()).toBe(false)
+    s().redo()
+    expect(s().getValue('home', 'title')).toBe('B')
+  })
+
+  it('a new edit truncates the redo tail', () => {
+    const store = createEditorStore()
+    const s = () => store.getState()
+    s().open('home', doc())
+    s().setValue('home', 'title', 'B')
+    s().undo()
+    s().setValue('home', 'title', 'Z')
+    expect(s().canRedo()).toBe(false)
+    expect(s().getValue('home', 'title')).toBe('Z')
+  })
+})
+
+describe('editor store — field registry', () => {
+  it('registers and lists fields per block, de-duped by name', () => {
+    const s = createEditorStore().getState()
+    s.registerField('b1', { name: 'title', type: 'text' })
+    s.registerField('b1', { name: 'title', type: 'text' }) // duplicate
+    s.registerField('b1', { name: 'body', type: 'richtext' })
+    expect(s.getFields('b1').map((f) => f.name)).toEqual(['title', 'body'])
+    s.unregisterField('b1', 'title')
+    expect(s.getFields('b1').map((f) => f.name)).toEqual(['body'])
+  })
+})
