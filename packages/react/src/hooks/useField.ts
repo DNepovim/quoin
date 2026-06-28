@@ -1,0 +1,60 @@
+import type { FieldDef } from '@quoin/core'
+import { useEffect } from 'react'
+import { useStore } from 'zustand'
+import { useFieldContext } from '../context/FieldContext'
+import { createEditorStore } from '../store/editor'
+
+export type FieldInput = FieldDef & { name: string }
+
+export interface FieldReturn {
+  value: unknown
+  name: string
+  children?: unknown
+  setValue?: (value: unknown) => void
+  'data-quoin-field'?: string
+  [key: string]: unknown
+}
+
+const TEXT_TYPES = new Set(['text', 'textarea', 'richtext', 'code'])
+const SPREAD_TYPES = new Set(['image', 'file', 'link', 'group'])
+
+function shape(def: FieldInput, value: unknown): FieldReturn {
+  const base: FieldReturn = { value, name: def.name }
+  if (TEXT_TYPES.has(def.type)) return { ...base, children: value }
+  if (value && typeof value === 'object' && SPREAD_TYPES.has(def.type)) {
+    return { ...base, ...(value as Record<string, unknown>) }
+  }
+  return base
+}
+
+// A stable empty store so `useStore` is always called even without a provider.
+const FALLBACK_STORE = createEditorStore()
+
+export function useField(def: FieldInput): FieldReturn {
+  const ctx = useFieldContext()
+  const path = ctx && ctx.blockPath ? `${ctx.blockPath}.${def.name}` : def.name
+
+  // Always subscribe (rules-of-hooks-safe). When there's no provider, read the default.
+  const value = useStore(
+    // Fall back to a throwaway selector store via the context's store; when no ctx, use default.
+    ctx ? ctx.store : FALLBACK_STORE,
+    (s) => (ctx ? s.getValue(ctx.docKey, path) : undefined),
+  )
+
+  useEffect(() => {
+    if (!ctx || ctx.mode !== 'edit') return
+    ctx.store.getState().registerField(ctx.blockId, def)
+    return () => ctx.store.getState().unregisterField(ctx.blockId, def.name)
+  }, [ctx, def, path])
+
+  const resolved = value ?? def.default
+  const base = shape(def, resolved)
+
+  if (!ctx || ctx.mode === 'public') return base
+
+  return {
+    ...base,
+    setValue: (v: unknown) => ctx.store.getState().setValue(ctx.docKey, path, v),
+    'data-quoin-field': `${ctx.docKey}:${ctx.blockId}:${def.name}`,
+  }
+}

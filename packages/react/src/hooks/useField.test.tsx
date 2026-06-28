@@ -1,0 +1,68 @@
+import { act, renderHook } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { describe, expect, it } from 'vitest'
+import { QuoinFieldProvider } from '../context/FieldContext'
+import { createEditorStore } from '../store/editor'
+import { useField } from './useField'
+
+function editWrapper(store = createEditorStore()) {
+  store.getState().open('home', {
+    collection: 'home',
+    data: { title: 'A', cta: { href: '/x' } },
+    baseData: { title: 'A', cta: { href: '/x' } },
+  })
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QuoinFieldProvider mode="edit" store={store} docKey="home" blockId="b1">
+      {children}
+    </QuoinFieldProvider>
+  )
+  return { store, wrapper }
+}
+
+describe('useField — edit mode', () => {
+  it('reads value + children for text, exposes setValue, registers the field', () => {
+    const { store, wrapper } = editWrapper()
+    const { result } = renderHook(() => useField({ name: 'title', type: 'text', label: 'Title' }), {
+      wrapper,
+    })
+    expect(result.current.value).toBe('A')
+    expect(result.current.children).toBe('A')
+    expect(result.current['data-quoin-field']).toBeDefined()
+    expect(
+      store
+        .getState()
+        .getFields('b1')
+        .map((f) => f.name),
+    ).toContain('title')
+
+    act(() => result.current.setValue!('B'))
+    expect(store.getState().getValue('home', 'title')).toBe('B')
+  })
+
+  it('spreads object value for link types (href readable)', () => {
+    const { wrapper } = editWrapper()
+    const { result } = renderHook(() => useField({ name: 'cta', type: 'link', label: 'CTA' }), {
+      wrapper,
+    })
+    expect((result.current as { href?: string }).href).toBe('/x')
+  })
+})
+
+describe('useField — public mode', () => {
+  it('returns the value with no setValue and does not register', () => {
+    const store = createEditorStore()
+    store
+      .getState()
+      .open('home', { collection: 'home', data: { title: 'Hello' }, baseData: { title: 'Hello' } })
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QuoinFieldProvider mode="public" store={store} docKey="home" blockId="b1">
+        {children}
+      </QuoinFieldProvider>
+    )
+    const { result } = renderHook(() => useField({ name: 'title', type: 'text' }), { wrapper })
+    expect(result.current.value).toBe('Hello')
+    expect(result.current.children).toBe('Hello')
+    expect(result.current.setValue).toBeUndefined()
+    expect(store.getState().getFields('b1')).toEqual([])
+  })
+})
