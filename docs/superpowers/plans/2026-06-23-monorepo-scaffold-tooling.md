@@ -26,6 +26,7 @@
 ### Task 1: Workspace root + Turborepo skeleton
 
 **Files:**
+
 - Create: `package.json`
 - Create: `pnpm-workspace.yaml`
 - Create: `.npmrc`
@@ -33,6 +34,7 @@
 - Create: `turbo.json`
 
 **Interfaces:**
+
 - Consumes: nothing (repo already contains `docs/` and a git repo).
 - Produces: root scripts `build|dev|test|typecheck|lint|format|format:check|knip|check|changeset|version-packages|release`, all delegating to `turbo` or root tools; workspace globs `packages/*`, `packages/config/*`, `apps/*`. (Root `tsconfig.base.json`/`eslint.config.js`/`prettier.config.js` are intentionally created in Task 3, after the config packages they re-export exist.)
 
@@ -40,9 +42,9 @@
 
 ```yaml
 packages:
-  - "packages/*"
-  - "packages/config/*"
-  - "apps/*"
+  - 'packages/*'
+  - 'packages/config/*'
+  - 'apps/*'
 ```
 
 - [ ] **Step 2: Create `.npmrc`**
@@ -137,11 +139,13 @@ git commit -m "chore: scaffold pnpm + turborepo workspace root"
 Built **first** because every later package extends them. These ship source files directly — no build step, no Vitest.
 
 **Files:**
+
 - Create: `packages/config/tsconfig/package.json`, `.../base.json`, `.../react.json`, `.../astro.json`
 - Create: `packages/config/eslint-config/package.json`, `.../index.js`
 - Create: `packages/config/prettier-config/package.json`, `.../index.js`
 
 **Interfaces:**
+
 - Consumes: nothing (leaf packages).
 - Produces:
   - `@quoin/tsconfig` exposing `./base.json`, `./react.json`, `./astro.json`.
@@ -235,8 +239,8 @@ Built **first** because every later package extends them. These ship source file
 
 ```js
 import js from '@eslint/js'
-import tseslint from 'typescript-eslint'
 import prettier from 'eslint-config-prettier'
+import tseslint from 'typescript-eslint'
 
 export const base = tseslint.config(
   { ignores: ['**/dist/**', '**/node_modules/**', '**/.turbo/**', '**/.astro/**'] },
@@ -308,6 +312,7 @@ git commit -m "feat: add @quoin/tsconfig, @quoin/eslint-config, @quoin/prettier-
 ### Task 3: Wire the root configs to the config packages (dogfooding)
 
 **Files:**
+
 - Create: `tsconfig.base.json`
 - Create: `eslint.config.js`
 - Create: `prettier.config.js`
@@ -315,6 +320,7 @@ git commit -m "feat: add @quoin/tsconfig, @quoin/eslint-config, @quoin/prettier-
 - Modify: root `package.json` (add `eslint`, `prettier`, and the three workspace config packages as devDeps)
 
 **Interfaces:**
+
 - Consumes: the three packages from Task 2.
 - Produces: `tsconfig.base.json` (extends `@quoin/tsconfig/base.json`) extended by every runtime package; root ESLint flat config and Prettier config that re-export the packages; `pnpm format`/`format:check` operational.
 
@@ -390,6 +396,7 @@ git commit -m "build: dogfood @quoin config packages from root tsconfig/eslint/p
 This task establishes the exact file template every other runtime package copies.
 
 **Files:**
+
 - Create: `packages/core/package.json`
 - Create: `packages/core/tsconfig.json`
 - Create: `packages/core/tsup.config.ts`
@@ -397,6 +404,7 @@ This task establishes the exact file template every other runtime package copies
 - Test: `packages/core/src/index.test.ts`
 
 **Interfaces:**
+
 - Consumes: `tsconfig.base.json` (Task 3); root `tsup`, `vitest`, `typescript`, `eslint` (Tasks 1, 3).
 - Produces: the runtime-package file template — `package.json` shape (name, ESM exports, `build/dev/typecheck/test/lint` scripts), `tsup.config.ts`, `tsconfig.json` (extends `../../tsconfig.base.json`), and a smoke-tested `src/index.ts` exporting `const version: string`.
 
@@ -405,7 +413,7 @@ This task establishes the exact file template every other runtime package copies
 `packages/core/src/index.test.ts`:
 
 ```ts
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { version } from './index'
 
 describe('@quoin/core', () => {
@@ -498,11 +506,13 @@ git commit -m "feat(core): add @quoin/core package skeleton"
 Create `react`, `admin`, `adapter-github`, `server`, `cli`. Every package uses **identical** `tsconfig.json`, `tsup.config.ts`, `src/index.ts`, and `src/index.test.ts` files to `@quoin/core` (Task 4, Steps 1, 3, 4, 6) — copy them verbatim into each package directory. Only `package.json` differs per package (the `name` field). The `scripts` block in every `package.json` is identical to core's (Task 4, Step 2).
 
 **Files:**
+
 - Create (×5): `packages/<pkg>/package.json`, `packages/<pkg>/tsconfig.json`, `packages/<pkg>/tsup.config.ts`, `packages/<pkg>/src/index.ts`, `packages/<pkg>/src/index.test.ts`
 
 where `<pkg>` ∈ `react`, `admin`, `adapter-github`, `server`, `cli`.
 
 **Interfaces:**
+
 - Consumes: the runtime-package template from Task 4.
 - Produces: five more buildable, smoke-tested ESM packages with the exact names `@quoin/react`, `@quoin/admin`, `@quoin/adapter-github`, `@quoin/server`, `@quoin/cli`.
 
@@ -513,6 +523,7 @@ Each is **byte-for-byte the core `package.json` (Task 4, Step 2) with the `name`
 - [ ] **Step 2: Copy the template files into each of the five packages**
 
 For each `<pkg>` in `react admin adapter-github server cli`, create:
+
 - `packages/<pkg>/tsconfig.json` — identical to `packages/core/tsconfig.json`
 - `packages/<pkg>/tsup.config.ts` — identical to `packages/core/tsup.config.ts`
 - `packages/<pkg>/src/index.ts` — identical to `packages/core/src/index.ts` (`export const version = '0.0.0'`)
@@ -540,10 +551,12 @@ git commit -m "feat: add react, admin, adapter-github, server, cli package skele
 ### Task 6: Knip
 
 **Files:**
+
 - Create: `knip.config.ts`
 - Modify: root `package.json` (add Knip devDep)
 
 **Interfaces:**
+
 - Consumes: runtime package entry points and `tsup.config.ts` (Tasks 4–5); config package entry files (Task 2).
 - Produces: `pnpm knip` reporting zero unused files/deps/exports.
 
@@ -618,11 +631,13 @@ git commit -m "build: add knip dead-code and unused-dependency checks"
 ### Task 7: Changesets
 
 **Files:**
+
 - Create: `.changeset/config.json`
 - Create: `.changeset/README.md` (created by `changeset init`)
 - Modify: root `package.json` (add Changesets devDep)
 
 **Interfaces:**
+
 - Consumes: the nine public packages (Tasks 2, 4, 5).
 - Produces: working `pnpm changeset`, `pnpm version-packages`, `pnpm release`; per-package independent semver; private packages skipped.
 
@@ -675,12 +690,14 @@ git commit -m "build: configure changesets for per-package versioning"
 ### Task 8: commitlint + Husky + lint-staged
 
 **Files:**
+
 - Create: `commitlint.config.js`
 - Create: `.husky/pre-commit`
 - Create: `.husky/commit-msg`
 - Modify: root `package.json` (add devDeps, `prepare` script, `lint-staged` config)
 
 **Interfaces:**
+
 - Consumes: ESLint + Prettier wiring (Task 3).
 - Produces: pre-commit runs lint-staged (eslint --fix + prettier on staged files); commit-msg runs commitlint (Conventional Commits) — enforced for all subsequent commits.
 
@@ -749,6 +766,7 @@ Expected: exits 0 (no output).
 git add commitlint.config.js .husky package.json pnpm-lock.yaml
 git commit -m "build: enforce conventional commits via commitlint, husky, lint-staged"
 ```
+
 Expected: pre-commit lint-staged passes; commit-msg commitlint passes; commit succeeds.
 
 ---
@@ -756,10 +774,12 @@ Expected: pre-commit lint-staged passes; commit-msg commitlint passes; commit su
 ### Task 9: CI + release workflows
 
 **Files:**
+
 - Create: `.github/workflows/ci.yml`
 - Create: `.github/workflows/release.yml`
 
 **Interfaces:**
+
 - Consumes: root scripts (Task 1), Changesets config (Task 7).
 - Produces: PR/push CI running build+typecheck+lint+test+format+knip; a release workflow that version-bumps/publishes via the Changesets action.
 
@@ -840,10 +860,12 @@ git commit -m "ci: add turbo verification and changesets release workflows"
 ### Task 10: Root README + full verification
 
 **Files:**
+
 - Create: `README.md`
 - Modify: none (verification task)
 
 **Interfaces:**
+
 - Consumes: everything above.
 - Produces: a documented entry point and a single green `pnpm check`.
 
@@ -858,17 +880,17 @@ See the design spec: `docs/superpowers/specs/2026-06-23-git-cms-visual-editor-de
 
 ## Packages
 
-| Package | Purpose |
-| --- | --- |
-| `@quoin/core` | Framework-neutral content model, schema, adapter/auth interfaces |
-| `@quoin/react` | `useField`/`useBlock` runtime, edit context, iframe canvas host |
-| `@quoin/admin` | Admin SPA / editor UI (shadcn) |
-| `@quoin/adapter-github` | GitHub adapter (client + server halves) |
-| `@quoin/server` | Mountable backend handlers (auth + adapter server half) |
-| `@quoin/cli` | Scaffolding + codegen |
-| `@quoin/tsconfig` | Shared TypeScript bases (base/react/astro) |
-| `@quoin/eslint-config` | Shared ESLint flat-config presets |
-| `@quoin/prettier-config` | Shared Prettier config |
+| Package                  | Purpose                                                          |
+| ------------------------ | ---------------------------------------------------------------- |
+| `@quoin/core`            | Framework-neutral content model, schema, adapter/auth interfaces |
+| `@quoin/react`           | `useField`/`useBlock` runtime, edit context, iframe canvas host  |
+| `@quoin/admin`           | Admin SPA / editor UI (shadcn)                                   |
+| `@quoin/adapter-github`  | GitHub adapter (client + server halves)                          |
+| `@quoin/server`          | Mountable backend handlers (auth + adapter server half)          |
+| `@quoin/cli`             | Scaffolding + codegen                                            |
+| `@quoin/tsconfig`        | Shared TypeScript bases (base/react/astro)                       |
+| `@quoin/eslint-config`   | Shared ESLint flat-config presets                                |
+| `@quoin/prettier-config` | Shared Prettier config                                           |
 
 `apps/web` (added in a later plan) is the example site + project promo/docs page.
 
@@ -902,6 +924,7 @@ git commit -m "docs: add root readme and verify the full check pipeline"
 ## Self-Review
 
 **Spec coverage (against §3.1, §3.1.1, §3.4):**
+
 - pnpm workspaces → Task 1. Turborepo → Task 1. ✓
 - Three config packages (`@quoin/tsconfig`, `@quoin/eslint-config`, `@quoin/prettier-config`), built first, dogfooded by root configs → Tasks 2–3. ✓
 - Six runtime `@quoin/*` package skeletons with correct names → Tasks 4–5. ✓

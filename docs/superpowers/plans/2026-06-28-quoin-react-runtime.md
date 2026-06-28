@@ -19,7 +19,7 @@
 - **Hooks called unconditionally** — `useField` always calls `useStore` + `useEffect`; behavior branches on `ctx.mode` inside.
 - **Tests:** jsdom via a per-package `vitest.config.ts`; `@testing-library/react` for hooks/components.
 - **Commits:** Conventional Commits. Use `feat(react):` / `test(react):` etc.
-- **Out of scope:** iframe canvas host, `use-editable`/Tiptap in-place editing, dnd-kit reorder, the admin UI, `defineInput` *component rendering* (only the registry + contract type live here).
+- **Out of scope:** iframe canvas host, `use-editable`/Tiptap in-place editing, dnd-kit reorder, the admin UI, `defineInput` _component rendering_ (only the registry + contract type live here).
 
 ## File structure
 
@@ -41,12 +41,14 @@ packages/react/
 ### Task 1: Dependencies, jsdom test config, clear skeleton
 
 **Files:**
+
 - Modify: `packages/react/package.json`
 - Create: `packages/react/vitest.config.ts`
 - Modify: `packages/react/src/index.ts` (clear stub)
 - Delete: `packages/react/src/index.test.ts`
 
 **Interfaces:**
+
 - Consumes: the skeleton (scaffold plan Task 5).
 - Produces: `@quoin/react` with React 19 peer, Zustand/Immer/`@quoin/core` deps, and a jsdom test environment.
 
@@ -121,10 +123,12 @@ git commit -m "chore(react): add react 19 + zustand/immer deps and jsdom test co
 ### Task 2: Path get/set utilities
 
 **Files:**
+
 - Create: `packages/react/src/utils/path.ts`
 - Test: `packages/react/src/utils/path.test.ts`
 
 **Interfaces:**
+
 - Consumes: `immer`.
 - Produces: `getPath(obj, 'a.b.0.c')` and `setPath(obj, path, value)` (immutable via Immer). Used by the store (Task 3).
 
@@ -133,7 +137,7 @@ git commit -m "chore(react): add react 19 + zustand/immer deps and jsdom test co
 `packages/react/src/utils/path.test.ts`:
 
 ```ts
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { getPath, setPath } from './path'
 
 describe('getPath / setPath', () => {
@@ -205,10 +209,12 @@ git commit -m "feat(react): add immutable get/set path utilities"
 ### Task 3: Editor store (working set, undo/redo, field registry)
 
 **Files:**
+
 - Create: `packages/react/src/store/editor.ts`
 - Test: `packages/react/src/store/editor.test.ts`
 
 **Interfaces:**
+
 - Consumes: `getPath`/`setPath` (Task 2), `DocumentData` + `FieldDef` (`@quoin/core`), `zustand/vanilla`.
 - Produces: `createEditorStore()` returning a vanilla store with: `documents`, `open`, `getValue`, `setValue`, `isDirty`, `pendingKeys`, `discard`, `undo`/`redo`/`canUndo`/`canRedo`, and the field registry `registerField`/`unregisterField`/`getFields`. Plus exported types `DocState`, `EditorState`, `EditorStore`, `FieldInput`.
 
@@ -217,7 +223,7 @@ git commit -m "feat(react): add immutable get/set path utilities"
 `packages/react/src/store/editor.test.ts`:
 
 ```ts
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createEditorStore } from './editor'
 
 const doc = () => ({ collection: 'home', data: { title: 'A' }, baseData: { title: 'A' } })
@@ -302,8 +308,8 @@ Expected: FAIL — cannot find module `./editor`.
 - [ ] **Step 3: Implement `packages/react/src/store/editor.ts`**
 
 ```ts
-import { createStore } from 'zustand/vanilla'
 import type { DocumentData, FieldDef } from '@quoin/core'
+import { createStore } from 'zustand/vanilla'
 import { getPath, setPath } from '../utils/path'
 
 export type FieldInput = FieldDef & { name: string }
@@ -427,7 +433,10 @@ export function createEditorStore() {
 
     unregisterField: (blockId, name) =>
       set((s) => ({
-        fields: { ...s.fields, [blockId]: (s.fields[blockId] ?? []).filter((f) => f.name !== name) },
+        fields: {
+          ...s.fields,
+          [blockId]: (s.fields[blockId] ?? []).filter((f) => f.name !== name),
+        },
       })),
 
     getFields: (blockId) => get().fields[blockId] ?? [],
@@ -452,10 +461,12 @@ git commit -m "feat(react): editor store with working set, undo/redo, field regi
 ### Task 4: Field context + provider
 
 **Files:**
+
 - Create: `packages/react/src/context/FieldContext.tsx`
 - Test: `packages/react/src/context/FieldContext.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `EditorStore` (Task 3), React.
 - Produces: `QuoinFieldProvider` (props `{ mode, store, docKey, blockId, blockPath?, children }`) and `useFieldContext()` → `FieldContextValue | null`. `useField` (Task 5) consumes it.
 
@@ -464,11 +475,11 @@ git commit -m "feat(react): editor store with working set, undo/redo, field regi
 `packages/react/src/context/FieldContext.test.tsx`:
 
 ```tsx
-import { describe, it, expect } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { QuoinFieldProvider, useFieldContext } from './FieldContext'
+import { describe, expect, it } from 'vitest'
 import { createEditorStore } from '../store/editor'
+import { QuoinFieldProvider, useFieldContext } from './FieldContext'
 
 describe('FieldContext', () => {
   it('returns null with no provider', () => {
@@ -561,10 +572,12 @@ git commit -m "feat(react): add field context + provider"
 ### Task 5: The isomorphic `useField` hook
 
 **Files:**
+
 - Create: `packages/react/src/hooks/useField.ts`
 - Test: `packages/react/src/hooks/useField.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `useFieldContext` (Task 4), the store (Task 3), `FieldDef` (`@quoin/core`), `zustand` `useStore`.
 - Produces: `useField(def: FieldInput): FieldReturn`. Public → value-shaped result; edit → result + `setValue` + `data-quoin-field`, and registers the field. Hooks are always called.
 
@@ -573,15 +586,19 @@ git commit -m "feat(react): add field context + provider"
 `packages/react/src/hooks/useField.test.tsx`:
 
 ```tsx
-import { describe, it, expect } from 'vitest'
-import { renderHook, act } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { describe, expect, it } from 'vitest'
 import { QuoinFieldProvider } from '../context/FieldContext'
 import { createEditorStore } from '../store/editor'
 import { useField } from './useField'
 
 function editWrapper(store = createEditorStore()) {
-  store.getState().open('home', { collection: 'home', data: { title: 'A', cta: { href: '/x' } }, baseData: { title: 'A', cta: { href: '/x' } } })
+  store.getState().open('home', {
+    collection: 'home',
+    data: { title: 'A', cta: { href: '/x' } },
+    baseData: { title: 'A', cta: { href: '/x' } },
+  })
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QuoinFieldProvider mode="edit" store={store} docKey="home" blockId="b1">
       {children}
@@ -593,11 +610,18 @@ function editWrapper(store = createEditorStore()) {
 describe('useField — edit mode', () => {
   it('reads value + children for text, exposes setValue, registers the field', () => {
     const { store, wrapper } = editWrapper()
-    const { result } = renderHook(() => useField({ name: 'title', type: 'text', label: 'Title' }), { wrapper })
+    const { result } = renderHook(() => useField({ name: 'title', type: 'text', label: 'Title' }), {
+      wrapper,
+    })
     expect(result.current.value).toBe('A')
     expect(result.current.children).toBe('A')
     expect(result.current['data-quoin-field']).toBeDefined()
-    expect(store.getState().getFields('b1').map((f) => f.name)).toContain('title')
+    expect(
+      store
+        .getState()
+        .getFields('b1')
+        .map((f) => f.name),
+    ).toContain('title')
 
     act(() => result.current.setValue!('B'))
     expect(store.getState().getValue('home', 'title')).toBe('B')
@@ -605,7 +629,9 @@ describe('useField — edit mode', () => {
 
   it('spreads object value for link types (href readable)', () => {
     const { wrapper } = editWrapper()
-    const { result } = renderHook(() => useField({ name: 'cta', type: 'link', label: 'CTA' }), { wrapper })
+    const { result } = renderHook(() => useField({ name: 'cta', type: 'link', label: 'CTA' }), {
+      wrapper,
+    })
     expect((result.current as { href?: string }).href).toBe('/x')
   })
 })
@@ -613,7 +639,9 @@ describe('useField — edit mode', () => {
 describe('useField — public mode', () => {
   it('returns the value with no setValue and does not register', () => {
     const store = createEditorStore()
-    store.getState().open('home', { collection: 'home', data: { title: 'Hello' }, baseData: { title: 'Hello' } })
+    store
+      .getState()
+      .open('home', { collection: 'home', data: { title: 'Hello' }, baseData: { title: 'Hello' } })
     const wrapper = ({ children }: { children: ReactNode }) => (
       <QuoinFieldProvider mode="public" store={store} docKey="home" blockId="b1">
         {children}
@@ -636,10 +664,12 @@ Expected: FAIL — cannot find module `./useField`.
 - [ ] **Step 3: Implement `packages/react/src/hooks/useField.ts`**
 
 ```ts
+import type { FieldDef } from '@quoin/core'
 import { useEffect } from 'react'
 import { useStore } from 'zustand'
-import type { FieldDef } from '@quoin/core'
 import { useFieldContext } from '../context/FieldContext'
+// A stable empty store so `useStore` is always called even without a provider.
+import { createEditorStore } from '../store/editor'
 
 export type FieldInput = FieldDef & { name: string }
 
@@ -693,8 +723,6 @@ export function useField(def: FieldInput): FieldReturn {
   }
 }
 
-// A stable empty store so `useStore` is always called even without a provider.
-import { createEditorStore } from '../store/editor'
 const FALLBACK_STORE = createEditorStore()
 ```
 
@@ -719,11 +747,13 @@ git commit -m "feat(react): isomorphic useField hook (public + edit)"
 ### Task 6: `defineInput` registry + block types
 
 **Files:**
+
 - Create: `packages/react/src/inputs/defineInput.tsx`
 - Create: `packages/react/src/types.ts`
 - Test: `packages/react/src/inputs/defineInput.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `FieldDef`/`BlockConfig` (`@quoin/core`), React.
 - Produces: `defineInput(def)` (the React component contract refining core's `InputDef`), `createInputRegistry(inputs)` → `{ get(name), has(name) }`, and the `BlockProps<TConfig>` / `FieldValue` / `InferOptions` types.
 
@@ -732,8 +762,8 @@ git commit -m "feat(react): isomorphic useField hook (public + edit)"
 `packages/react/src/inputs/defineInput.test.tsx`:
 
 ```tsx
-import { describe, it, expect } from 'vitest'
-import { defineInput, createInputRegistry } from './defineInput'
+import { describe, expect, it } from 'vitest'
+import { createInputRegistry, defineInput } from './defineInput'
 
 const ColorInput = defineInput<string>({
   name: 'color',
@@ -764,7 +794,7 @@ Expected: FAIL — cannot find module `./defineInput`.
 - [ ] **Step 3: Implement `packages/react/src/types.ts`**
 
 ```ts
-import type { FieldDef, BlockConfig } from '@quoin/core'
+import type { BlockConfig, FieldDef } from '@quoin/core'
 
 /** Map a field definition to the TS type of its stored value (common cases). */
 export type FieldValue<F extends FieldDef> = F extends { type: 'number' }
@@ -812,7 +842,9 @@ export interface InputDefinition<TValue = unknown> {
 }
 
 /** Define a custom input usable in any collection field or block field. */
-export function defineInput<TValue = unknown>(def: InputDefinition<TValue>): InputDefinition<TValue> {
+export function defineInput<TValue = unknown>(
+  def: InputDefinition<TValue>,
+): InputDefinition<TValue> {
   return def
 }
 
@@ -847,9 +879,11 @@ git commit -m "feat(react): defineInput registry + block prop types"
 ### Task 7: Public API barrel + full verification
 
 **Files:**
+
 - Modify: `packages/react/src/index.ts`
 
 **Interfaces:**
+
 - Consumes: every module above.
 - Produces: the public `@quoin/react` surface.
 
@@ -896,6 +930,7 @@ git commit -m "feat(react): expose runtime core public API"
 ## Self-Review
 
 **Spec coverage:**
+
 - `useField` isomorphic (value on public; value + edit props + sidebar registration in edit) (§4.3, §4.4) → Tasks 4, 5. ✓
 - Editor store: Zustand+Immer, multi-document **working set**, command-pattern **undo/redo**, **field registry** for the sidebar (§5, §6.2) → Task 3. ✓
 - `defineInput` (custom input contract, lean shape `{ name, component, defaultValue, listCell }`) (§6.1) → Task 6. ✓

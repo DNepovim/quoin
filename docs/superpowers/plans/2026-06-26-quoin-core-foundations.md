@@ -21,7 +21,7 @@
   - multiple, no i18n: `<path>/<slug>.<ext>` · multiple, i18n: `<path>/<locale>/<slug>.<ext>`
 - **Adapter:** read side `list`/`read`; write side a single batch `commit(changeset)`.
 - **Commits:** Conventional Commits (commitlint is active from the scaffold). Use `feat(core):` / `test(core):` etc.
-- **Out of scope:** `defineInput` component contract and `pages` (React — `@quoin/react`/`@quoin/admin`); the CLI codegen and inline-`useField` extraction; the GitHub adapter; auth implementations (only the `AuthProvider` *type* is here).
+- **Out of scope:** `defineInput` component contract and `pages` (React — `@quoin/react`/`@quoin/admin`); the CLI codegen and inline-`useField` extraction; the GitHub adapter; auth implementations (only the `AuthProvider` _type_ is here).
 
 ## File structure
 
@@ -43,11 +43,13 @@ packages/core/src/
 ### Task 1: Add dependencies and remove the placeholder export
 
 **Files:**
+
 - Modify: `packages/core/package.json` (add `zod`, `gray-matter`)
 - Modify: `packages/core/src/index.ts` (drop the `version` stub; it returns in Task 9)
 - Modify: `packages/core/src/index.test.ts` (delete — replaced by module-level tests)
 
 **Interfaces:**
+
 - Consumes: the existing skeleton (Task 4 of the scaffold plan).
 - Produces: `@quoin/core` depends on `zod@^4` and `gray-matter@^4`.
 
@@ -91,9 +93,11 @@ git commit -m "chore(core): add zod + gray-matter, clear skeleton stub"
 ### Task 2: Field definition types
 
 **Files:**
+
 - Create: `packages/core/src/fields/types.ts`
 
 **Interfaces:**
+
 - Consumes: `zod`.
 - Produces: `FieldDef` (discriminated union), `BaseFieldDef`, and each per-type interface. Later tasks switch on `def.type`.
 
@@ -202,10 +206,12 @@ git commit -m "feat(core): add field definition types"
 ### Task 3: Field → Zod schema builder
 
 **Files:**
+
 - Create: `packages/core/src/fields/schema.ts`
 - Test: `packages/core/src/fields/schema.test.ts`
 
 **Interfaces:**
+
 - Consumes: `FieldDef` (Task 2), `zod`.
 - Produces: `buildFieldSchema(def: FieldDef): ZodType` — base schema per type, with `required` (else `.optional()`), `default`, and an intersected custom `validate`. Used by `validateDocument` (Task 6).
 
@@ -214,7 +220,7 @@ git commit -m "feat(core): add field definition types"
 `packages/core/src/fields/schema.test.ts`:
 
 ```ts
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { buildFieldSchema } from './schema'
 
 describe('buildFieldSchema', () => {
@@ -230,7 +236,11 @@ describe('buildFieldSchema', () => {
   })
 
   it('select restricts to options', () => {
-    const s = buildFieldSchema({ type: 'select', required: true, options: ['a', { value: 'b', label: 'B' }] })
+    const s = buildFieldSchema({
+      type: 'select',
+      required: true,
+      options: ['a', { value: 'b', label: 'B' }],
+    })
     expect(s.safeParse('a').success).toBe(true)
     expect(s.safeParse('b').success).toBe(true)
     expect(s.safeParse('c').success).toBe(false)
@@ -243,8 +253,18 @@ describe('buildFieldSchema', () => {
   })
 
   it('reference single is a string, multiple is an array', () => {
-    expect(buildFieldSchema({ type: 'reference', collection: 'a', required: true }).safeParse('id').success).toBe(true)
-    expect(buildFieldSchema({ type: 'reference', collection: 'a', multiple: true, required: true }).safeParse(['x', 'y']).success).toBe(true)
+    expect(
+      buildFieldSchema({ type: 'reference', collection: 'a', required: true }).safeParse('id')
+        .success,
+    ).toBe(true)
+    expect(
+      buildFieldSchema({
+        type: 'reference',
+        collection: 'a',
+        multiple: true,
+        required: true,
+      }).safeParse(['x', 'y']).success,
+    ).toBe(true)
   })
 
   it('list validates each item against `of`', () => {
@@ -374,9 +394,11 @@ git commit -m "feat(core): build Zod schemas from field definitions"
 ### Task 4: Collection, config, and block-config types
 
 **Files:**
+
 - Create: `packages/core/src/collections/types.ts`
 
 **Interfaces:**
+
 - Consumes: `FieldDef` (Task 2).
 - Produces: `SingleCollectionDef`, `MultipleCollectionDef`, `CollectionDef`, `QuoinConfig`, `BlockConfig`, and the identity helpers `defineConfig` / `defineBlockConfig`. `resolveContentPath` (Task 5) and `validateDocument` (Task 6) consume `CollectionDef`.
 
@@ -467,10 +489,12 @@ git commit -m "feat(core): add collection/config/block-config types"
 ### Task 5: Content-file path mapping
 
 **Files:**
+
 - Create: `packages/core/src/collections/path.ts`
 - Test: `packages/core/src/collections/path.test.ts`
 
 **Interfaces:**
+
 - Consumes: `CollectionDef` (Task 4).
 - Produces: `resolveContentPath(name, def, opts?)` implementing the spec §6 table.
 
@@ -479,12 +503,17 @@ git commit -m "feat(core): add collection/config/block-config types"
 `packages/core/src/collections/path.test.ts`:
 
 ```ts
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { resolveContentPath } from './path'
 import type { CollectionDef } from './types'
 
 const single: CollectionDef = { type: 'single', label: 'Home', fields: {} }
-const multiple: CollectionDef = { type: 'multiple', label: 'Blog', slug: { from: 'title' }, fields: {} }
+const multiple: CollectionDef = {
+  type: 'multiple',
+  label: 'Blog',
+  slug: { from: 'title' },
+  fields: {},
+}
 
 describe('resolveContentPath', () => {
   it('single, default path + json', () => {
@@ -498,7 +527,9 @@ describe('resolveContentPath', () => {
   })
 
   it('single, i18n', () => {
-    expect(resolveContentPath('home', { ...single, i18n: true }, { locale: 'cs' })).toBe('content/home/cs.json')
+    expect(resolveContentPath('home', { ...single, i18n: true }, { locale: 'cs' })).toBe(
+      'content/home/cs.json',
+    )
   })
 
   it('multiple, default', () => {
@@ -507,10 +538,14 @@ describe('resolveContentPath', () => {
 
   it('multiple, custom path + mdx + i18n', () => {
     expect(
-      resolveContentPath('blog', { ...multiple, path: 'src/content/blog', format: 'mdx', i18n: true }, {
-        slug: 'hello',
-        locale: 'en',
-      }),
+      resolveContentPath(
+        'blog',
+        { ...multiple, path: 'src/content/blog', format: 'mdx', i18n: true },
+        {
+          slug: 'hello',
+          locale: 'en',
+        },
+      ),
     ).toBe('src/content/blog/en/hello.mdx')
   })
 })
@@ -541,7 +576,9 @@ export function resolveContentPath(name: string, def: CollectionDef, opts: PathO
   }
 
   const slug = opts.slug ?? ''
-  return def.i18n && opts.locale ? `${base}/${opts.locale}/${slug}.${ext}` : `${base}/${slug}.${ext}`
+  return def.i18n && opts.locale
+    ? `${base}/${opts.locale}/${slug}.${ext}`
+    : `${base}/${slug}.${ext}`
 }
 ```
 
@@ -562,10 +599,12 @@ git commit -m "feat(core): resolve content-file paths per collection config"
 ### Task 6: Document validation
 
 **Files:**
+
 - Create: `packages/core/src/validate.ts`
 - Test: `packages/core/src/validate.test.ts`
 
 **Interfaces:**
+
 - Consumes: `CollectionDef` (Task 4), `buildFieldSchema` (Task 3).
 - Produces: `validateDocument(def, data): ValidationResult` — `{ ok: true } | { ok: false, errors: FieldError[] }`, with `errors` keyed by field path. Used by the admin's §6.3 publish gate.
 
@@ -574,9 +613,9 @@ git commit -m "feat(core): resolve content-file paths per collection config"
 `packages/core/src/validate.test.ts`:
 
 ```ts
-import { describe, it, expect } from 'vitest'
-import { validateDocument } from './validate'
+import { describe, expect, it } from 'vitest'
 import type { CollectionDef } from './collections/types'
+import { validateDocument } from './validate'
 
 const posts: CollectionDef = {
   type: 'multiple',
@@ -659,10 +698,12 @@ git commit -m "feat(core): validate documents against collection field schemas"
 ### Task 7: Content serialization (JSON + MDX)
 
 **Files:**
+
 - Create: `packages/core/src/content/serialize.ts`
 - Test: `packages/core/src/content/serialize.test.ts`
 
 **Interfaces:**
+
 - Consumes: `ContentFormat` (Task 4), `gray-matter`.
 - Produces: `serializeDocument(data, format, opts?)` and `parseDocument(raw, format, opts?)`. For `mdx`, a designated body key (default `body`) becomes the markdown body; all other keys become YAML frontmatter. JSON round-trips the whole object.
 
@@ -671,8 +712,8 @@ git commit -m "feat(core): validate documents against collection field schemas"
 `packages/core/src/content/serialize.test.ts`:
 
 ```ts
-import { describe, it, expect } from 'vitest'
-import { serializeDocument, parseDocument } from './serialize'
+import { describe, expect, it } from 'vitest'
+import { parseDocument, serializeDocument } from './serialize'
 
 describe('serializeDocument / parseDocument', () => {
   it('round-trips JSON', () => {
@@ -716,7 +757,11 @@ export interface SerializeOpts {
 
 export type DocumentData = Record<string, unknown>
 
-export function serializeDocument(data: DocumentData, format: ContentFormat, opts: SerializeOpts = {}): string {
+export function serializeDocument(
+  data: DocumentData,
+  format: ContentFormat,
+  opts: SerializeOpts = {},
+): string {
   if (format === 'json') {
     return `${JSON.stringify(data, null, 2)}\n`
   }
@@ -725,7 +770,11 @@ export function serializeDocument(data: DocumentData, format: ContentFormat, opt
   return matter.stringify(typeof body === 'string' ? body : '', frontmatter)
 }
 
-export function parseDocument(raw: string, format: ContentFormat, opts: SerializeOpts = {}): DocumentData {
+export function parseDocument(
+  raw: string,
+  format: ContentFormat,
+  opts: SerializeOpts = {},
+): DocumentData {
   if (format === 'json') {
     return JSON.parse(raw) as DocumentData
   }
@@ -754,11 +803,13 @@ git commit -m "feat(core): serialize/parse documents as JSON and MDX"
 ### Task 8: Adapter contract + in-memory adapter
 
 **Files:**
+
 - Create: `packages/core/src/adapter/types.ts`
 - Create: `packages/core/src/adapter/memory.ts`
 - Test: `packages/core/src/adapter/memory.test.ts`
 
 **Interfaces:**
+
 - Consumes: nothing internal.
 - Produces: `ChangeOp`, `Changeset`, `Adapter`, `AuthProvider` (types) and `createMemoryAdapter()`. The memory adapter is used by tests and the example-site playground (spec §3.1.2).
 
@@ -801,7 +852,7 @@ export interface AuthProvider {
 `packages/core/src/adapter/memory.test.ts`:
 
 ```ts
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createMemoryAdapter } from './memory'
 
 describe('createMemoryAdapter', () => {
@@ -821,7 +872,10 @@ describe('createMemoryAdapter', () => {
         { op: 'write', path: 'content/home.json', content: '3' },
       ],
     })
-    expect((await a.list('content/blog')).sort()).toEqual(['content/blog/a.json', 'content/blog/b.json'])
+    expect((await a.list('content/blog')).sort()).toEqual([
+      'content/blog/a.json',
+      'content/blog/b.json',
+    ])
   })
 
   it('delete removes a file and each commit returns a distinct id', async () => {
@@ -860,7 +914,8 @@ export function createMemoryAdapter(initial: Record<string, string> = {}): Adapt
     commit(changeset: Changeset): Promise<CommitResult> {
       for (const change of changeset.changes) {
         if (change.op === 'write') files.set(change.path, change.content)
-        else if (change.op === 'writeBinary') files.set(change.path, `binary:${change.data.byteLength}`)
+        else if (change.op === 'writeBinary')
+          files.set(change.path, `binary:${change.data.byteLength}`)
         else if (change.op === 'delete') files.delete(change.path)
       }
       counter += 1
@@ -887,9 +942,11 @@ git commit -m "feat(core): add adapter contract + in-memory adapter"
 ### Task 9: Public API barrel + full verification
 
 **Files:**
+
 - Modify: `packages/core/src/index.ts`
 
 **Interfaces:**
+
 - Consumes: every module above.
 - Produces: the public `@quoin/core` surface.
 
@@ -971,6 +1028,7 @@ git commit -m "feat(core): expose public API barrel for the data layer"
 ## Self-Review
 
 **Spec coverage:**
+
 - Field/collection schema model (§4, §6.1) → Tasks 2, 4. ✓
 - Built-in input/field types (§6.1) → Task 2 (`FieldDef` union); custom via `custom:<name>`. ✓ (React `defineInput` component contract is correctly deferred.)
 - Validation, Zod-based, field-path errors for the publish gate (§6.3) → Tasks 3, 6. ✓

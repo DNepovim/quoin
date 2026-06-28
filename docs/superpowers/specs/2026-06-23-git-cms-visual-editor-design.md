@@ -15,29 +15,29 @@ Both ship as a versioned npm package suite from our own monorepo and are importe
 
 ### Non-goals (explicitly out of scope)
 
-- **Cross-framework block reuse.** A block is a React component; it cannot run verbatim in Svelte/Vue. Framework-agnosticism is achieved only at the **data layer** (content is just JSON/MDX). Additional editor *runtimes* (Svelte/Vue) may be added later behind a runtime interface, but each framework re-authors its own blocks.
+- **Cross-framework block reuse.** A block is a React component; it cannot run verbatim in Svelte/Vue. Framework-agnosticism is achieved only at the **data layer** (content is just JSON/MDX). Additional editor _runtimes_ (Svelte/Vue) may be added later behind a runtime interface, but each framework re-authors its own blocks.
 - **Editorial workflow (branch/PR per entry)** in v1 — see §7.
 - **A hosted SaaS backend** — everything is self-hosted by the user.
 
 ## 2. Key decisions (resolved during brainstorming)
 
-| # | Decision | Choice |
-|---|----------|--------|
-| 1 | Framework scope | **React-first**; framework-neutral data core; **Astro** as primary integration target. Cross-framework block reuse out of scope. |
-| 2 | Public-site rendering of React blocks | Astro renders React blocks at **build time → zero client JS** by default; `client:*` only for blocks flagged interactive. |
-| 3 | Editor canvas | **React block tree portaled into an `<iframe>`** (single React tree → context flows; iframe → bulletproof style isolation). |
-| 4 | Block schema source | **Hybrid**: inline `useField({...})` for content fields + `block.config.ts` for options/metadata; types via build-time extraction + config. |
-| 5 | Content model | **Unified collections** (§6): everything is a `single` or `multiple` collection of fields; the visual editor is one field type (`blocks`); a "block page" is a `single` collection with a `blocks` field. One shared input registry powers collection forms + block sidebars; custom inputs + custom admin pages supported (§6.1). |
-| 6 | Git workflow | **Direct commit + optional `draft` flag.** Edits **autosave to a local working set spanning all documents** (persistent, IndexedDB); a single **Publish** commits all pending changes as **one commit** (no panel); prominent cross-document pending indicator (§6.2). No PR/editorial workflow in v1. |
-| 7 | Per-project topology | **Single Astro app**; admin mounted as a `client:only` route; blocks in `src/blocks` shared by pages + admin. Monorepo is an advanced opt-in. |
-| 8 | Auth model | **Model 2**: separate admin login + **GitHub App** for commits (browser never holds a GitHub token). |
-| 9 | Auth storage default | **Tier 1 (no DB)**: stateless JWT session (httpOnly cookie) + static config allowlist + GitHub App key in env. Better Auth + DB is the Tier 2 upgrade. |
-| 10 | Backend packaging | Mounted in the user's Astro API routes (`/api/quoin/*`); rides along with the site's serverless functions. |
-| 11 | AI-native DX | First-class AI tooling (§12): scaffolded `AGENTS.md`/`.cursor`/`llms.txt` + types/Zod/codegen guardrails; **agent skills** (create-block, design-website, …); **`@quoin/mcp`** (dev/design scope) with a render→screenshot loop; **`@quoin/cli` generators**. Distributed as a **Claude Code plugin** + standalone MCP + scaffolded files. Edit-time/in-admin AI assist out of scope for v1. |
+| #   | Decision                              | Choice                                                                                                                                                                                                                                                                                                                                                                                       |
+| --- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Framework scope                       | **React-first**; framework-neutral data core; **Astro** as primary integration target. Cross-framework block reuse out of scope.                                                                                                                                                                                                                                                             |
+| 2   | Public-site rendering of React blocks | Astro renders React blocks at **build time → zero client JS** by default; `client:*` only for blocks flagged interactive.                                                                                                                                                                                                                                                                    |
+| 3   | Editor canvas                         | **React block tree portaled into an `<iframe>`** (single React tree → context flows; iframe → bulletproof style isolation).                                                                                                                                                                                                                                                                  |
+| 4   | Block schema source                   | **Hybrid**: inline `useField({...})` for content fields + `block.config.ts` for options/metadata; types via build-time extraction + config.                                                                                                                                                                                                                                                  |
+| 5   | Content model                         | **Unified collections** (§6): everything is a `single` or `multiple` collection of fields; the visual editor is one field type (`blocks`); a "block page" is a `single` collection with a `blocks` field. One shared input registry powers collection forms + block sidebars; custom inputs + custom admin pages supported (§6.1).                                                           |
+| 6   | Git workflow                          | **Direct commit + optional `draft` flag.** Edits **autosave to a local working set spanning all documents** (persistent, IndexedDB); a single **Publish** commits all pending changes as **one commit** (no panel); prominent cross-document pending indicator (§6.2). No PR/editorial workflow in v1.                                                                                       |
+| 7   | Per-project topology                  | **Single Astro app**; admin mounted as a `client:only` route; blocks in `src/blocks` shared by pages + admin. Monorepo is an advanced opt-in.                                                                                                                                                                                                                                                |
+| 8   | Auth model                            | **Model 2**: separate admin login + **GitHub App** for commits (browser never holds a GitHub token).                                                                                                                                                                                                                                                                                         |
+| 9   | Auth storage default                  | **Tier 1 (no DB)**: stateless JWT session (httpOnly cookie) + static config allowlist + GitHub App key in env. Better Auth + DB is the Tier 2 upgrade.                                                                                                                                                                                                                                       |
+| 10  | Backend packaging                     | Mounted in the user's Astro API routes (`/api/quoin/*`); rides along with the site's serverless functions.                                                                                                                                                                                                                                                                                   |
+| 11  | AI-native DX                          | First-class AI tooling (§12): scaffolded `AGENTS.md`/`.cursor`/`llms.txt` + types/Zod/codegen guardrails; **agent skills** (create-block, design-website, …); **`@quoin/mcp`** (dev/design scope) with a render→screenshot loop; **`@quoin/cli` generators**. Distributed as a **Claude Code plugin** + standalone MCP + scaffolded files. Edit-time/in-admin AI assist out of scope for v1. |
 
 ### Tooling defaults (revisitable during per-package specs)
 
-- **Admin UI:** **shadcn/ui** (Radix primitives + Tailwind + CVA), **themed to the Strelka visual design language** (see §5.1). We take Strelka's *look and interaction patterns only* — not its code, components, or libraries.
+- **Admin UI:** **shadcn/ui** (Radix primitives + Tailwind + CVA), **themed to the Strelka visual design language** (see §5.1). We take Strelka's _look and interaction patterns only_ — not its code, components, or libraries.
 - **Dark mode:** first-class, via shadcn CSS-variable theming (light + dark token sets). New — not present in Strelka. Applies to admin chrome only, never the iframe canvas.
 - **Richtext:** Tiptap (React-native, headless). Plain inline text uses `use-editable`.
 - **Drag/drop:** dnd-kit (block reorder).
@@ -59,7 +59,7 @@ Greenfield-2026 versions, deliberately current:
   JSON/MDX collections at build; Server Islands cover any per-block dynamic rendering.
 - **Vitest 3 browser mode** — real-DOM component testing for the iframe canvas and inputs (not jsdom).
 - **Tailwind v4** (Oxide, CSS-first `@theme`), **TypeScript 5.9**, **Node ≥ 22**.
-- *Watch, not yet adopted:* tsdown/Rolldown (keep tsup for now), Biome (keep ESLint+Prettier for Astro
+- _Watch, not yet adopted:_ tsdown/Rolldown (keep tsup for now), Biome (keep ESLint+Prettier for Astro
   maturity), **oxlint** (evaluated — can't cover the type-aware `strictTypeChecked` rules or `.astro`
   linting; a hybrid oxlint+ESLint was considered and declined for now), `tsgo` native TS compiler (preview).
 
@@ -96,7 +96,7 @@ quoin/                                  (our product repo)
 The user pins versions (e.g. `@quoin/admin@^1.4.0`) and updates like any dependency.
 
 The three **config packages** (`@quoin/tsconfig`, `@quoin/eslint-config`, `@quoin/prettier-config`)
-are first-class published packages: Quoin's own packages, the example app, *and* end-user projects
+are first-class published packages: Quoin's own packages, the example app, _and_ end-user projects
 all consume them. The monorepo's root `tsconfig.base.json` / `eslint.config.js` / `prettier.config.js`
 are thin wrappers that extend these packages, so we dogfood exactly what we ship.
 
@@ -111,7 +111,7 @@ OG image generation, `astro-icon`, `swup`). It serves **two purposes at once**:
    proving the end-to-end story (§3.2) and exercising the unified collections model — both `single`
    and `multiple`, including a `blocks` field (§6).
 2. **Project landing + docs** — the public promotional page (overview, links, docs) for the
-   project itself, authored as CMS content so the site demonstrates the CMS by *being* managed by it.
+   project itself, authored as CMS content so the site demonstrates the CMS by _being_ managed by it.
 
 The starter already provides our code-quality baseline (ESLint 9 flat config; Prettier with
 Astro/Tailwind/import-sort plugins; Knip; TypeScript) — hoisted to the monorepo root and extended
@@ -121,29 +121,29 @@ for the TS/React packages (§3.4).
 
 **Visual identity:** a **monospace developer-brand** that shares Strelka's DNA with the admin (§5.1):
 flat, bordered, `Noto Sans Mono`, grid-lined, letterpress feel. One cohesive Quoin look across the
-marketing site *and* the tool. **Palette:** Strelka's exactly — greyscale (`#f8f8f8` / `#fff` /
+marketing site _and_ the tool. **Palette:** Strelka's exactly — greyscale (`#f8f8f8` / `#fff` /
 `#ccc` / `#000`) with **`#93b685` green as the single accent**.
 
-**Site dark mode (nice-to-have):** a header toggle giving the *public site* its own light/dark
+**Site dark mode (nice-to-have):** a header toggle giving the _public site_ its own light/dark
 theme — a demo that a Quoin-built site can theme itself. This is the **website's own** theming and
 is entirely unrelated to admin dark mode (§5.1), which never touches rendered content.
 
-**Maximum dogfood:** the landing page *is* a Quoin block-page, and an **"Edit this page"** toggle
+**Maximum dogfood:** the landing page _is_ a Quoin block-page, and an **"Edit this page"** toggle
 launches the standalone visual editor (§9) directly over the live landing, backed by an **in-memory
 adapter** (no git, no auth; refresh resets). The blocks built for the landing therefore double as
 Quoin's **reference block library**, and the playground is just "edit the real page."
 
 **Landing block lineup** (each block is a reference example exercising the field vocabulary):
 
-| Block | Fields demonstrated |
-|---|---|
-| **Hero** | `text` headline, `richtext` subhead, two `link` CTAs, `select` layout option; hosts the "Edit this page" toggle |
-| **CodeShowcase** | a `code` field beside its rendered result — the core pitch (write one block → render on site, edit in CMS) |
-| **FeatureGrid** | a `list`/repeater of `{ icon: select, title: text, body: richtext }` — nested/repeatable fields |
-| **HowItWorks** | repeatable numbered steps (git-based → blocks → adapters → auth) |
-| **StackStrip** | "works with Astro · GitHub · React" — `image`/icon list |
-| **CTABand** | copy `pnpm create quoin` install command + links to docs / GitHub / npm |
-| **Footer** | links + the starter's language switcher (en/cs) |
+| Block            | Fields demonstrated                                                                                             |
+| ---------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Hero**         | `text` headline, `richtext` subhead, two `link` CTAs, `select` layout option; hosts the "Edit this page" toggle |
+| **CodeShowcase** | a `code` field beside its rendered result — the core pitch (write one block → render on site, edit in CMS)      |
+| **FeatureGrid**  | a `list`/repeater of `{ icon: select, title: text, body: richtext }` — nested/repeatable fields                 |
+| **HowItWorks**   | repeatable numbered steps (git-based → blocks → adapters → auth)                                                |
+| **StackStrip**   | "works with Astro · GitHub · React" — `image`/icon list                                                         |
+| **CTABand**      | copy `pnpm create quoin` install command + links to docs / GitHub / npm                                         |
+| **Footer**       | links + the starter's language switcher (en/cs)                                                                 |
 
 Together these exercise `text`, `richtext`, `link`, `image`, `select`, `boolean`, `list`/repeater,
 and `code` — a near-complete field tour.
@@ -191,11 +191,11 @@ layer — installs, links workspace packages, hoists deps. Already chosen.
 **Task runner / build orchestration:** **Turborepo** (`turbo.json`) on top of pnpm. Chosen over
 Nx after comparison:
 
-| | pnpm workspaces | + Turborepo (chosen) | + Nx (rejected) |
-|---|---|---|---|
-| Layer | package manager / linking | task graph + local/remote caching, `--affected` | task graph + caching + generators, plugins, executors |
-| Setup / lock-in | built-in | low, one config | higher, opinionated, more lock-in |
-| Fit for ~10 packages + 1 app | base | ideal — fast cached `build/test/lint`, minimal ceremony | overkill; Astro support is community-plugin-based |
+|                              | pnpm workspaces           | + Turborepo (chosen)                                    | + Nx (rejected)                                       |
+| ---------------------------- | ------------------------- | ------------------------------------------------------- | ----------------------------------------------------- |
+| Layer                        | package manager / linking | task graph + local/remote caching, `--affected`         | task graph + caching + generators, plugins, executors |
+| Setup / lock-in              | built-in                  | low, one config                                         | higher, opinionated, more lock-in                     |
+| Fit for ~10 packages + 1 app | base                      | ideal — fast cached `build/test/lint`, minimal ceremony | overkill; Astro support is community-plugin-based     |
 
 Rationale: our repo is a handful of publishable packages plus one example app; Turborepo's caching
 and affected-graph give the CI wins with almost no ceremony, and runs Astro/`tsup` builds as opaque
@@ -205,12 +205,12 @@ tasks. Nx's generators/executors are powerful but unjustified here.
 monorepos: contributors add a changeset declaring `patch|minor|major` per affected package; release
 bumps **independent per-package semver**, writes changelogs, and publishes. Preferred over
 `semantic-release` (single-package-oriented; multi-package needs awkward wrappers). Changesets
-derives bumps from changeset files, **not** commit messages — so it *complements* conventional
+derives bumps from changeset files, **not** commit messages — so it _complements_ conventional
 commits (history hygiene + changelog readability) rather than competing with them.
 
 **Shared config packages (built first):** `@quoin/tsconfig`, `@quoin/eslint-config`, and
 `@quoin/prettier-config` are published packages holding the actual rules/bases. They are the
-*earliest* thing scaffolded, because every other package's `tsconfig.json` extends `@quoin/tsconfig`
+_earliest_ thing scaffolded, because every other package's `tsconfig.json` extends `@quoin/tsconfig`
 and lint/format derive from the other two. The root `tsconfig.base.json` / `eslint.config.js` /
 `prettier.config.js` are thin re-exports of these packages — we use what we publish, and end users
 can adopt the identical setup with one dependency each.
@@ -232,7 +232,7 @@ release publishes via the Changesets action.
 
 ## 4. Blocks and schema (hybrid model)
 
-> **Relation to the unified content model (§6/§6.1):** a *block* is what the `blocks` field type
+> **Relation to the unified content model (§6/§6.1):** a _block_ is what the `blocks` field type
 > renders. Block **content fields** are declared inline via `useField` and resolve their UI from the
 > **same shared input registry** as collection fields (§6.1) — so any predefined or custom input
 > works both in a collection form and inside a block. Block **options/metadata** stay in
@@ -243,16 +243,23 @@ release publishes via the Changesets action.
 ```tsx
 // src/blocks/Hero.tsx
 export default function Hero({ options }: BlockProps<typeof config>) {
-  const headline    = useField({ name: 'headline', type: 'text',
-                                  label: 'Section heading', required: true,
-                                  placeholder: 'Fill some heading' })
+  const headline = useField({
+    name: 'headline',
+    type: 'text',
+    label: 'Section heading',
+    required: true,
+    placeholder: 'Fill some heading',
+  })
   const subheadline = useField({ name: 'subheadline', type: 'richtext', label: 'Subheading' })
-  const bg          = useField({ name: 'background', type: 'image', label: 'Background image' })
-  const cta         = useField({ name: 'cta', type: 'link', label: 'Call to action' })
+  const bg = useField({ name: 'background', type: 'image', label: 'Background image' })
+  const cta = useField({ name: 'cta', type: 'link', label: 'Call to action' })
 
   return (
-    <section data-variant={options.variant} data-dark={options.dark}
-             style={{ backgroundImage: `url(${bg.src})` }}>
+    <section
+      data-variant={options.variant}
+      data-dark={options.dark}
+      style={{ backgroundImage: `url(${bg.src})` }}
+    >
       <h1 {...headline} />
       <div {...subheadline} />
       <a href={cta.href}>{cta.label}</a>
@@ -269,21 +276,26 @@ export default defineBlockConfig({
   name: 'hero',
   label: 'Hero',
   category: 'headers',
-  interactive: false,            // → no client:* on the public site; not hydrated in canvas
+  interactive: false, // → no client:* on the public site; not hydrated in canvas
   options: {
-    variant: { type: 'select', label: 'Layout', options: ['centered', 'left'], default: 'centered' },
-    dark:    { type: 'boolean', label: 'Dark mode', default: false },
+    variant: {
+      type: 'select',
+      label: 'Layout',
+      options: ['centered', 'left'],
+      default: 'centered',
+    },
+    dark: { type: 'boolean', label: 'Dark mode', default: false },
   },
 })
 ```
 
 ### 4.3 `useField` behavior by context
 
-| Context | How the block runs | `useField` returns |
-|---|---|---|
-| Public Astro site | React rendered at build → static HTML, 0 JS | the plain value (spread into the tag) |
-| CMS visual editor | React rendered + hydrated inside `EditContext` | value **+** `contentEditable`/`onInput`/`data-field-id` props, and registers the field for the sidebar |
-| Interactive on public (opt-in) | React with `client:*` (when `interactive: true`) | the plain value (normal client component) |
+| Context                        | How the block runs                               | `useField` returns                                                                                     |
+| ------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Public Astro site              | React rendered at build → static HTML, 0 JS      | the plain value (spread into the tag)                                                                  |
+| CMS visual editor              | React rendered + hydrated inside `EditContext`   | value **+** `contentEditable`/`onInput`/`data-field-id` props, and registers the field for the sidebar |
+| Interactive on public (opt-in) | React with `client:*` (when `interactive: true`) | the plain value (normal client component)                                                              |
 
 The mode switch is just context presence: editor wraps the canvas in `<EditContext>`; the public site has no provider.
 
@@ -296,10 +308,11 @@ The mode switch is just context presence: editor wraps the canvas in `<EditConte
 ### 4.5 Types & codegen
 
 `@quoin/cli` produces strongly-typed schemas + a block/schema manifest by combining:
+
 1. **Build-time extraction** of inline `useField` calls (dry render with a recording context, or static analysis), and
 2. The static `block.config.ts` files.
 
-Output lands in `quoin/generated/` (block prop types, `BlockProps<typeof config>`, content/collection types). Field validation uses **Zod**, shared between the runtime and the generated types. The CMS therefore knows a block's options and metadata **without rendering it**; only content-field *discovery* uses extraction.
+Output lands in `quoin/generated/` (block prop types, `BlockProps<typeof config>`, content/collection types). Field validation uses **Zod**, shared between the runtime and the generated types. The CMS therefore knows a block's options and metadata **without rendering it**; only content-field _discovery_ uses extraction.
 
 ## 5. Visual editor / canvas
 
@@ -307,9 +320,9 @@ Output lands in `quoin/generated/` (block prop types, `BlockProps<typeof config>
 - The block package exports a contract the editor consumes:
 
 ```ts
-export const blocks   = { Hero, Feature, /* ... */ }   // components
-export const globalCss = '/path/to/site.css'           // compiled site styles → injected into iframe <head>
-export const Shell     = SiteLayout                     // header/footer/body classes/container
+export const blocks = { Hero, Feature /* ... */ } // components
+export const globalCss = '/path/to/site.css' // compiled site styles → injected into iframe <head>
+export const Shell = SiteLayout // header/footer/body classes/container
 ```
 
 - The editor injects `globalCss` + the site's fonts into the iframe `<head>` and wraps blocks in `Shell`, achieving **production fidelity with no running site** — so the visual editor works **standalone**.
@@ -324,10 +337,10 @@ export const Shell     = SiteLayout                     // header/footer/body cl
 The **visual design is copied 1:1 from the Strelka admin** (`DNepovim/strelka-frontend`, branch
 `admin`, `libs/admin` + `apps/admin`): the **layout and sidebar must render exactly like Strelka's**,
 and the **colors and fonts are copied verbatim** (see "Exact layout & sidebar spec" and the token
-table below). What we change is only the *implementation* — shadcn + Tailwind instead of Strelka's
+table below). What we change is only the _implementation_ — shadcn + Tailwind instead of Strelka's
 Emotion/Formik/Headless UI — plus a new dark mode. We take **the design exactly; not the code,
 components, state library, or dependencies.** Strelka's `EditorContext`/`useValue`/`AddFields`
-model also *validates* our design (inline-edit a field → extra fields appear in the sidebar),
+model also _validates_ our design (inline-edit a field → extra fields appear in the sidebar),
 which we re-implement against shadcn + our own state layer.
 
 ### What we take from Strelka vs. how we build it
@@ -351,16 +364,16 @@ which we re-implement against shadcn + our own state layer.
 
 ### UI surfaces to build (shadcn components, Strelka-inspired design)
 
-| Surface | shadcn building blocks | Strelka design reference |
-|---|---|---|
-| App shell / collapsible sidebar + nav | `sidebar`, `button`, `tooltip`, `collapsible` | `Sidebar`, `Navigation`, `UserBox` |
-| Block canvas + per-block controls | custom + dnd-kit, `button`, `dropdown-menu` | `BlockEditor`, `BlockEditorPreview`, `BlockSortableItem` |
-| Reorder / nested repeatables | dnd-kit (`sortable`, `modifiers`) | `BlockSortableWrapper`, `Repeater` |
-| Field sidebar (focused-field reveal) | `form`, `input`, `textarea`, `select`, `switch`, `label` | `AddFields`, `form/*` |
-| List views | `table` + `@tanstack/react-table` (shadcn data-table) | `Table` |
-| Overlays / sections / disclosure | `popover`, `dropdown-menu`, `accordion`, `card` | `Popover`, `Disclosure`, `PageSection` |
-| Richtext | Tiptap (headless) styled with Tailwind | (new — Strelka was plain text) |
-| Theme toggle | custom; class-based `.dark` + localStorage | (new) |
+| Surface                               | shadcn building blocks                                   | Strelka design reference                                 |
+| ------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------- |
+| App shell / collapsible sidebar + nav | `sidebar`, `button`, `tooltip`, `collapsible`            | `Sidebar`, `Navigation`, `UserBox`                       |
+| Block canvas + per-block controls     | custom + dnd-kit, `button`, `dropdown-menu`              | `BlockEditor`, `BlockEditorPreview`, `BlockSortableItem` |
+| Reorder / nested repeatables          | dnd-kit (`sortable`, `modifiers`)                        | `BlockSortableWrapper`, `Repeater`                       |
+| Field sidebar (focused-field reveal)  | `form`, `input`, `textarea`, `select`, `switch`, `label` | `AddFields`, `form/*`                                    |
+| List views                            | `table` + `@tanstack/react-table` (shadcn data-table)    | `Table`                                                  |
+| Overlays / sections / disclosure      | `popover`, `dropdown-menu`, `accordion`, `card`          | `Popover`, `Disclosure`, `PageSection`                   |
+| Richtext                              | Tiptap (headless) styled with Tailwind                   | (new — Strelka was plain text)                           |
+| Theme toggle                          | custom; class-based `.dark` + localStorage               | (new)                                                    |
 
 ### Theming — Strelka tokens as shadcn CSS variables, light + dark
 
@@ -368,15 +381,15 @@ shadcn themes are CSS variables on `:root` / `.dark`. We seed **light** from Str
 design a **dark** counterpart, keeping the monospace + flat-border identity in both. Indicative
 HSL tokens (finalized during implementation):
 
-| Token | Light (from Strelka) | Dark (new) |
-|---|---|---|
-| `--background` | `#f8f8f8` | `#121212` |
-| `--card` / surface | `#ffffff` | `#1e1e1e` |
-| `--foreground` | `#000000` | `#e5e5e5` |
-| `--border` | `#cccccc` | `#3a3a3a` |
-| `--muted` | `#eeeeee` | `#262626` |
-| `--primary` / accent | `#93b685` (green) | `#93b685` |
-| `--destructive` | `#ff0000` | `#ef4444` |
+| Token                | Light (from Strelka) | Dark (new) |
+| -------------------- | -------------------- | ---------- |
+| `--background`       | `#f8f8f8`            | `#121212`  |
+| `--card` / surface   | `#ffffff`            | `#1e1e1e`  |
+| `--foreground`       | `#000000`            | `#e5e5e5`  |
+| `--border`           | `#cccccc`            | `#3a3a3a`  |
+| `--muted`            | `#eeeeee`            | `#262626`  |
+| `--primary` / accent | `#93b685` (green)    | `#93b685`  |
+| `--destructive`      | `#ff0000`            | `#ef4444`  |
 
 - **Font:** `"Noto Sans Mono", sans-serif` as the admin default (set on shadcn's font variable), weights 400/600, loaded from Google Fonts — copied verbatim from Strelka (see exact spec below).
 - **Radius:** small/sharp (`--radius` ≈ `4px`) to match Strelka's flat look; `circled` actions fully rounded.
@@ -396,18 +409,22 @@ These are the verbatim values from Strelka (`apps/admin/app/root.tsx`, `libs/adm
 `Navigation.tsx`, `UserBox.tsx`, `styles/global.ts`, `theme.ts`). The light theme must match these exactly.
 
 **Fonts**
+
 - Google Fonts import: `https://fonts.googleapis.com/css2?family=Noto+Sans+Mono:wght@400;600&display=swap` (preconnect to `fonts.googleapis.com` + `fonts.gstatic.com`).
 - Body font: `"Noto Sans Mono", sans-serif`. Weights used: 400 (regular), 600 (semibold).
 
 **Global**
+
 - `body { margin: 0; min-height: 100vh; background: #f8f8f8; }`, `* { box-sizing: border-box; }`, `a { color: black; }`.
 
 **Shell (fixed sidebar + offset main)**
+
 - Sidebar: `position: fixed; top/left/bottom: 0; padding: 0.4rem; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid #ccc; background: #f8f8f8; transition: width 300ms ease-in-out;`
 - Sidebar widths: **collapsed `3.8em`**, **expanded `12em`** (state in the app shell; default expanded).
 - Main: `margin-left: <sidebar width>; max-width: calc(100vw - <sidebar width>); min-height: 80vh; padding: 2.4em; transition: margin-left 300ms ease-in-out, max-width 300ms ease-in-out;`
 
 **Sidebar internals**
+
 - Logo: `figure { width: 7.6rem; padding: 0 0.4rem; margin: 1rem 0 0; }`, `img { max-width: 100%; height: auto; }` (`/images/logo.svg`).
 - Section `<select>` (shown only when >1 section): `font: 1rem "Noto Sans Mono"; display: block; width: 100%; padding: 0.4em 1em; border: 1px solid #ccc;`
 - Nav list: borderless `ul`; each item bordered left/right/bottom (top border on first item, and on `:hover`); link `padding: 0.4em 1em; color: black; background: #fff; display: flex;` with `icon { margin-right: 1em; }`; optional trailing action link is `width: 2.4rem`. When collapsed, hovering an item expands it to `calc(12em - 0.8rem)`.
@@ -415,6 +432,7 @@ These are the verbatim values from Strelka (`apps/admin/app/root.tsx`, `libs/adm
 - `UserBox`: `display: flex; align-items: center; padding: 0.4em 0.3em; margin-bottom: 1em; background: #f8f8f8; border: 1px solid transparent;` (when collapsed, hover expands to `12em` with `border: 1px solid #ccc; background: #fff`). `UserPicture` = `border-radius: 50%; width: 2.4rem; height: 2.4rem`. Text block `font-size: 0.8em; padding-left: 1em`.
 
 **Other recurring design facts**
+
 - Default control border everywhere: `1px solid #ccc`. Buttons: `background: #fff; padding: 0.4em 1em;` (`circled` variant → `border-radius: 1em`).
 - Editor preview surface: `background: #fff; border: 1px solid #ccc; border-radius: 4px;`; `BlockEditor` grid = `grid-template-columns: 4fr 1fr; gap: 1rem` (preview | field sidebar).
 - Tables: `width: 100%; border-collapse: collapse;`; head/body cells `padding: 0.4em 1em; border-bottom: 1px solid #ccc;`; body cell bg `#fff`; empty cell bg `#eee`, centered.
@@ -436,7 +454,7 @@ single content model the admin is configured around (§6.1).
 
 A **collection** is either:
 
-- **single** (a singleton) — one document; clicking it in the menu opens *the* document's edit form
+- **single** (a singleton) — one document; clicking it in the menu opens _the_ document's edit form
   directly (no list). E.g. Homepage, Site settings, About page.
 - **multiple** — many items; clicking it shows a **list** view, then you open an item to edit. E.g.
   Blog posts, Authors.
@@ -450,12 +468,12 @@ groups, references, and a `blocks` body.
 (`format: 'json' | 'mdx'`) are set on each collection, independently. `path` is the collection's
 base path (default `content/<collectionName>`); set it to e.g. `src/content/blog` to drop files
 straight into an Astro content collection, or `data/settings` for config-style data. The slug/locale
-naming rules apply *within* `path`:
+naming rules apply _within_ `path`:
 
-| Collection | Without i18n | With i18n (document-per-locale) |
-|---|---|---|
-| single | `<path>.<ext>` | `<path>/<locale>.<ext>` |
-| multiple | `<path>/<slug>.<ext>` | `<path>/<locale>/<slug>.<ext>` |
+| Collection | Without i18n          | With i18n (document-per-locale) |
+| ---------- | --------------------- | ------------------------------- |
+| single     | `<path>.<ext>`        | `<path>/<locale>.<ext>`         |
+| multiple   | `<path>/<slug>.<ext>` | `<path>/<locale>/<slug>.<ext>`  |
 
 `<ext>` follows `format` (`.json` or `.mdx`). The `draft` flag lives in content and excludes entries
 from production builds until toggled.
@@ -475,21 +493,21 @@ defineConfig({
     home: {
       type: 'single',
       label: 'Home',
-      path: 'src/content/home',          // → src/content/home.json
+      path: 'src/content/home', // → src/content/home.json
       format: 'json',
       fields: {
         hero: { type: 'text', label: 'Headline', required: true },
-        body: { type: 'blocks', label: 'Page content' },   // ← visual editor as a field
+        body: { type: 'blocks', label: 'Page content' }, // ← visual editor as a field
       },
     },
     posts: {
       type: 'multiple',
       label: 'Blog',
-      path: 'src/content/blog',          // → src/content/blog/<locale>/<slug>.mdx
+      path: 'src/content/blog', // → src/content/blog/<locale>/<slug>.mdx
       format: 'mdx',
-      slug: { from: 'title' },          // slug source → filename
+      slug: { from: 'title' }, // slug source → filename
       list: { columns: ['title', 'date', 'draft'], search: ['title'], sort: '-date' },
-      i18n: true,                        // document-per-locale
+      i18n: true, // document-per-locale
       fields: {
         title: { type: 'text', label: 'Title', required: true },
         date: { type: 'date', label: 'Published' },
@@ -544,8 +562,9 @@ translated via the editor's locale switcher.
 ### Custom admin pages
 
 Beyond collections and custom inputs, `pages` registers arbitrary admin screens (a React component
-+ menu entry) — e.g. a dashboard or a bespoke tool. This rounds out modularity without a full
-plugin/slot system (deferred until real plugin demand exists).
+
+- menu entry) — e.g. a dashboard or a bespoke tool. This rounds out modularity without a full
+  plugin/slot system (deferred until real plugin demand exists).
 
 ## 6.2 Editing & publishing UX — local working set + single Publish
 
@@ -562,7 +581,7 @@ several documents accumulates a multi-document working set, exactly like uncommi
 git working tree.
 
 **Pending-changes indicator (must be prominent).** Because changes span documents, the user must
-always see that documents *other than the open one* have pending edits:
+always see that documents _other than the open one_ have pending edits:
 
 - a **global badge** in the app chrome showing the count of documents with pending changes;
 - **per-document markers** in the sidebar menu and in `multiple` list views;
@@ -571,7 +590,7 @@ always see that documents *other than the open one* have pending edits:
 **Publish = commit everything, one commit, immediately.** A single **Publish** button commits the
 **entire pending working set across all documents** as **one git commit** (authored by the editor),
 with no confirmation panel. On success the working set clears and the indicator resets. (Selective
-or per-document publishing is explicitly *not* in v1.)
+or per-document publishing is explicitly _not_ in v1.)
 
 **Discard.** The user can discard local pending changes — per document or all — reverting to the
 last committed state from the adapter.
@@ -588,12 +607,12 @@ pending changes don't follow you across devices until published.
   `required`; errors render inline at the field. Block content fields surface errors **both** in the
   sidebar **and** on the offending block in the canvas (highlight + message).
 - **Invalid docs are flagged in the pending indicator** (§6.2) with a distinct error state, so the
-  user sees that a *non-open* document is broken.
+  user sees that a _non-open_ document is broken.
 - **Publish is blocked while any pending document is invalid.** Because Publish commits the whole
   working set, attempting it lists the offending documents (and jumps to their bad fields) instead
   of committing. Never commit broken content.
 - **Per-locale:** each locale's document validates independently (document-per-locale, §6).
-- v1 has a single severity (error). Non-blocking *warnings* are deferred.
+- v1 has a single severity (error). Non-blocking _warnings_ are deferred.
 
 ## 6.4 List view (`multiple` collections) — v1 essentials
 
@@ -612,9 +631,9 @@ pending changes don't follow you across devices until published.
   single **Publish** (§6.2) flush the whole working set atomically. **Direct commit + optional
   drafts**; no branch/PR semantics in v1.
 - **GitHub adapter** (`@quoin/adapter-github`) is **server-backed**, with two halves:
-  - *Client half* (in the admin): `list`/`read` for browsing & loading documents; on Publish, sends
+  - _Client half_ (in the admin): `list`/`read` for browsing & loading documents; on Publish, sends
     the entire **changeset** to the server.
-  - *Server half* (in `@quoin/server`, mounted in Astro API routes): validates the session, then uses
+  - _Server half_ (in `@quoin/server`, mounted in Astro API routes): validates the session, then uses
     the **GitHub App** installation token to create **one commit** from the changeset (via the git
     tree API). Authored with the editor's name/email so history attributes the human, while the App
     is the committer.
@@ -627,14 +646,14 @@ pending changes don't follow you across devices until published.
   `@unpic/astro`/`sharp` optimize at build). Uploads ride the same working-set/Publish flow (§6.2) —
   a new binary is part of the pending set and lands in the Publish commit. External stores
   (S3/Cloudinary/Bunny) implement the same media-store interface for teams avoiding binaries in git.
-  *Tradeoff:* repo-committed binaries grow git history; the external interface is the escape hatch.
+  _Tradeoff:_ repo-committed binaries grow git history; the external interface is the escape hatch.
 
 ## 8. Auth (Model 2, Tier 1 default)
 
 Two distinct concerns, deliberately separated:
 
-- **(A) Authentication into the admin** — *who is this editor?* → a logged-in session.
-- **(B) Authorization to the GitHub API** — *is this commit allowed?* → handled by the GitHub App server-side. **The browser never holds a GitHub token.**
+- **(A) Authentication into the admin** — _who is this editor?_ → a logged-in session.
+- **(B) Authorization to the GitHub API** — _is this commit allowed?_ → handled by the GitHub App server-side. **The browser never holds a GitHub token.**
 
 ### Tier 1 — no DB (default)
 
@@ -684,7 +703,7 @@ design** with equal ease. Three pillars (edit-time/in-admin AI assist is **out o
 1. **Context & guardrails.** `create quoin` scaffolds project-aware **`AGENTS.md`**, **`.cursor/rules`**,
    and **`llms.txt`** encoding Quoin conventions (isomorphic `useField`, `block.config.ts`,
    the `quoin.config.ts` collection/field model, the input registry, design tokens, value-is-JSON,
-   file layout) *plus* the project's own collections/blocks. **Strong types + Zod + codegen** (§4.5)
+   file layout) _plus_ the project's own collections/blocks. **Strong types + Zod + codegen** (§4.5)
    are the primary correctness guardrail — generated types make agent code self-checking; `tsc`/
    ESLint/Zod give fast feedback.
 2. **Agent skills.** Packaged, invokable procedures (below).
@@ -710,9 +729,9 @@ design** with equal ease. Three pillars (edit-time/in-admin AI assist is **out o
 - Skill definitions live in **one shared source** consumed by both the plugin and the CLI scaffolder
   (no duplication).
 
-### Why this makes AI design *good*, not just functional
+### Why this makes AI design _good_, not just functional
 
-The differentiator is the **render → screenshot → critique loop**: agents *see* their output (via the
+The differentiator is the **render → screenshot → critique loop**: agents _see_ their output (via the
 MCP using the iframe canvas / a headless browser) and iterate, instead of generating markup blind.
 Paired with a curated design-token system, a block/template **registry** (shadcn-style
 `quoin add block hero` from a vetted catalog), and a **block gallery / preview route** as screenshot

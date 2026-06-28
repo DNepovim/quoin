@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.6.5",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
@@ -20,6 +22,14 @@
     "release": "turbo run build && changeset publish"
   },
   "devDependencies": {
+    "@ianvs/prettier-plugin-sort-imports": "^4.7.0",
+    "@quoin/eslint-config": "workspace:*",
+    "@quoin/prettier-config": "workspace:*",
+    "@quoin/tsconfig": "workspace:*",
+    "eslint": "^9.39.1",
+    "prettier": "^3.6.2",
+    "prettier-plugin-astro": "^0.14.1",
+    "prettier-plugin-tailwindcss": "^0.6.14",
     "tsup": "^8.3.0",
     "turbo": "^2.3.0",
     "typescript": "^5.9.3",

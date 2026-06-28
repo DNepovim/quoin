@@ -1,0 +1,3 @@
+{
+  "extends": "@quoin/tsconfig/base.json"
+}
