@@ -1,0 +1,28 @@
+{
+  "name": "quoin",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.6.5",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "lint:fix": "turbo run lint -- --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "knip": "knip",
+    "check": "turbo run build typecheck lint test && pnpm format:check && pnpm knip",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "turbo run build && changeset publish"
+  },
+  "devDependencies": {
+    "tsup": "^8.3.0",
+    "turbo": "^2.3.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.0.0"
+  }
+}
