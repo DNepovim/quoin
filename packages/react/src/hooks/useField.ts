@@ -1,10 +1,8 @@
-import type { FieldDef } from '@quoin/core'
 import { useEffect } from 'react'
 import { useStore } from 'zustand'
 import { useFieldContext } from '../context/FieldContext'
 import { createEditorStore } from '../store/editor'
-
-export type FieldInput = FieldDef & { name: string }
+import type { FieldInput } from '../store/editor'
 
 export interface FieldReturn {
   value: unknown
