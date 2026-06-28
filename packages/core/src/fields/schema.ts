@@ -15,6 +15,8 @@ const linkSchema = z.object({
 
 function selectValues(def: SelectFieldDef): [string, ...string[]] {
   const values = def.options.map((o) => (typeof o === 'string' ? o : o.value))
+  if (values.length === 0)
+    throw new Error('select/multiselect field must declare at least one option')
   return values as [string, ...string[]]
 }
 

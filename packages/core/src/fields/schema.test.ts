@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 import { buildFieldSchema } from './schema'
 
 describe('buildFieldSchema', () => {
@@ -59,5 +60,30 @@ describe('buildFieldSchema', () => {
     })
     expect(s.safeParse({ n: 3 }).success).toBe(true)
     expect(s.safeParse({ n: 'x' }).success).toBe(false)
+  })
+
+  it('custom validate is intersected with base schema', () => {
+    const s = buildFieldSchema({ type: 'text', required: true, validate: z.string().min(3) })
+    expect(s.safeParse('hi').success).toBe(false)
+    expect(s.safeParse('hello').success).toBe(true)
+  })
+
+  it('default is applied when value is undefined', () => {
+    const s = buildFieldSchema({ type: 'number', default: 0 })
+    const result = s.safeParse(undefined)
+    expect(result.success).toBe(true)
+    if (result.success) expect(result.data).toBe(0)
+  })
+
+  it('multiselect accepts valid options array and rejects unknown values', () => {
+    const s = buildFieldSchema({ type: 'multiselect', required: true, options: ['a', 'b'] })
+    expect(s.safeParse(['a', 'b']).success).toBe(true)
+    expect(s.safeParse(['a', 'c']).success).toBe(false)
+  })
+
+  it('throws when select options list is empty', () => {
+    expect(() => buildFieldSchema({ type: 'select', options: [] })).toThrow(
+      'select/multiselect field must declare at least one option',
+    )
   })
 })
