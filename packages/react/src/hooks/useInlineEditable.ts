@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 interface InlineEditable {
   ref: (el: HTMLElement | null) => void
@@ -17,9 +17,14 @@ interface InlineEditable {
  * Returns a callback ref (stable identity) so it is assignable to any
  * element's `Ref<T>` via function-parameter contravariance — meaning
  * `<h1 {...field} />` compiles without any cast.
+ *
+ * The hook owns the element's text content when active:
+ * - Seeds text from `value` via useLayoutEffect (before paint)
+ * - NEVER overwrites text while the element is focused (focus guard) → no caret jump
  */
 export function useInlineEditable(
   active: boolean,
+  value: string,
   onChange: (text: string) => void,
 ): InlineEditable {
   const elRef = useRef<HTMLElement | null>(null)
@@ -31,6 +36,7 @@ export function useInlineEditable(
     elRef.current = el
   }).current
 
+  // Effect 1: wire/unwire contenteditable and input listener
   useEffect(() => {
     const el = elRef.current
     if (!el || !active) return
@@ -48,6 +54,17 @@ export function useInlineEditable(
       el.removeAttribute('contenteditable')
     }
   }, [active])
+
+  // Effect 2: seed initial text and sync external value changes,
+  // but NEVER overwrite while the user is focused (typing) → no caret jump.
+  useLayoutEffect(() => {
+    if (!active) return
+    const el = elRef.current
+    if (!el) return
+    if (document.activeElement !== el && el.textContent !== value) {
+      el.textContent = value
+    }
+  }, [active, value])
 
   return { ref: refCb }
 }

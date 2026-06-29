@@ -50,21 +50,34 @@ export function useField(def: FieldInput): FieldReturn {
     return () => ctx.store.getState().unregisterField(ctx.blockId, name)
   }, [ctx, name, path]) // dep on def.name (stable string) not def object — avoids per-render re-registration
 
+  // Compute resolved/base BEFORE hook calls so valueStr is available
+  const resolved = value ?? def.default
+  const base = shape(def, resolved)
+  const valueStr = typeof resolved === 'string' ? resolved : String(resolved ?? '')
+
   const isInlineText = INLINE_TEXT.has(def.type)
   const active = !!ctx && ctx.mode === 'edit' && isInlineText
-  const { ref } = useInlineEditable(active, (text) => {
+  const { ref } = useInlineEditable(active, valueStr, (text) => {
     if (ctx && ctx.mode === 'edit') ctx.store.getState().setValue(ctx.docKey, path, text)
   })
 
-  const resolved = value ?? def.default
-  const base = shape(def, resolved)
-
   if (!ctx || ctx.mode === 'public') return base
 
+  // Active inline-text: hook owns the DOM text — return NO children, NO setValue
+  if (isInlineText) {
+    return {
+      value,
+      name,
+      ref,
+      'data-quoin-field': `${ctx.docKey}:${ctx.blockId}:${def.name}`,
+    }
+  }
+
+  // Non-inline-text edit (image/link/select/etc): keep setValue for programmatic editing
   const editProps: FieldReturn = {
     ...base,
     setValue: (v: unknown) => ctx.store.getState().setValue(ctx.docKey, path, v),
     'data-quoin-field': `${ctx.docKey}:${ctx.blockId}:${def.name}`,
   }
-  return isInlineText ? { ...editProps, ref } : editProps
+  return editProps
 }

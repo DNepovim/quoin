@@ -10,7 +10,7 @@ function Hero({ options }: BlockProps) {
   const title = useField({ name: 'title', type: 'text' })
   return (
     <div>
-      <h1>{title.children as string}</h1>
+      <h1 {...title} />
       <span data-testid="variant">{String((options as { variant?: string }).variant)}</span>
     </div>
   )

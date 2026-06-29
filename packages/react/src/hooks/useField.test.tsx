@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook } from '@testing-library/react'
+import { fireEvent, render, renderHook } from '@testing-library/react'
 import React from 'react'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
@@ -21,13 +21,15 @@ function editWrapper(store = createEditorStore()) {
 }
 
 describe('useField — edit mode', () => {
-  it('reads value + children for text, exposes setValue, registers the field', () => {
+  it('edit-mode text field: value is set, children/setValue absent, data-quoin-field defined, field registered', () => {
     const { store, wrapper } = editWrapper()
     const { result } = renderHook(() => useField({ name: 'title', type: 'text', label: 'Title' }), {
       wrapper,
     })
     expect(result.current.value).toBe('A')
-    expect(result.current.children).toBe('A')
+    // Active inline-text: hook owns the DOM text — no children, no setValue on spread
+    expect(result.current.children).toBeUndefined()
+    expect(result.current.setValue).toBeUndefined()
     expect(result.current['data-quoin-field']).toBeDefined()
     expect(
       store
@@ -35,9 +37,6 @@ describe('useField — edit mode', () => {
         .getFields('b1')
         .map((f) => f.name),
     ).toContain('title')
-
-    act(() => result.current.setValue!('B'))
-    expect(store.getState().getValue('home', 'title')).toBe('B')
   })
 
   it('spreads object value for link types (href readable)', () => {
@@ -154,5 +153,38 @@ describe('useField — in-place text editing', () => {
       ),
     })
     expect((result.current as { ref?: unknown }).ref).toBeUndefined()
+  })
+
+  it('multi-char typing does not clobber text (focus guard prevents seeding while focused)', () => {
+    const store = createEditorStore()
+    store.getState().open('home', {
+      collection: 'home',
+      data: { title: 'A' },
+      baseData: { title: 'A' },
+    })
+
+    function Heading() {
+      const f = useField({ name: 'title', type: 'text' })
+      return <h1 {...f} />
+    }
+    const { container } = render(
+      <QuoinFieldProvider mode="edit" store={store} docKey="home" blockId="b1">
+        <Heading />
+      </QuoinFieldProvider>,
+    )
+    const h1 = container.querySelector('h1') as HTMLElement
+    expect(h1.getAttribute('contenteditable')).toBeTruthy()
+
+    // Simulate user focusing and typing 'Bo' then 'Bob'
+    h1.focus()
+    h1.textContent = 'Bo'
+    fireEvent.input(h1)
+    h1.textContent = 'Bob'
+    fireEvent.input(h1)
+
+    // Store should have latest value
+    expect(store.getState().getValue('home', 'title')).toBe('Bob')
+    // Hook must NOT have clobbered the text mid-typing (focus guard)
+    expect(h1.textContent).toBe('Bob')
   })
 })
