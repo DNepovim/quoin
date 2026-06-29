@@ -1,11 +1,12 @@
 import { fireEvent, render } from '@testing-library/react'
+import React from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { useInlineEditable } from './useInlineEditable'
 
 function Harness({ active, onChange }: { active: boolean; onChange: (t: string) => void }) {
   const { ref } = useInlineEditable(active, onChange)
   return (
-    <p ref={ref} data-testid="t">
+    <p ref={ref as React.Ref<HTMLParagraphElement>} data-testid="t">
       hello
     </p>
   )

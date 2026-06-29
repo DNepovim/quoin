@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react'
 
-export interface InlineEditable {
+interface InlineEditable {
   ref: RefObject<HTMLElement | null>
 }
 

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, renderHook } from '@testing-library/react'
+import React from 'react'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { QuoinFieldProvider } from '../context/FieldContext'
@@ -103,7 +104,7 @@ describe('useField — in-place text editing', () => {
 
     function Heading() {
       const f = useField({ name: 'title', type: 'text' })
-      return <h1 {...f} />
+      return <h1 {...(f as React.HTMLAttributes<HTMLHeadingElement>)} />
     }
     const { container } = render(
       <QuoinFieldProvider mode="edit" store={store} docKey="home" blockId="b1">
@@ -127,7 +128,7 @@ describe('useField — in-place text editing', () => {
 
     function Heading() {
       const f = useField({ name: 'title', type: 'text' })
-      return <h1 {...f} />
+      return <h1 {...(f as React.HTMLAttributes<HTMLHeadingElement>)} />
     }
     const { container } = render(
       <QuoinFieldProvider mode="public" store={store} docKey="home" blockId="b1">
