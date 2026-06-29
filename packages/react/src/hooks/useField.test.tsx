@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, fireEvent, render, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { QuoinFieldProvider } from '../context/FieldContext'
@@ -89,5 +89,69 @@ describe('useField — public mode', () => {
     expect(result.current.children).toBe('Hello')
     expect(result.current.setValue).toBeUndefined()
     expect(store.getState().getFields('b1')).toEqual([])
+  })
+})
+
+describe('useField — in-place text editing', () => {
+  it('edit-mode text field exposes a ref and edits write to the store', () => {
+    const store = createEditorStore()
+    store.getState().open('home', {
+      collection: 'home',
+      data: { title: 'A' },
+      baseData: { title: 'A' },
+    })
+
+    function Heading() {
+      const f = useField({ name: 'title', type: 'text' })
+      return <h1 {...f} />
+    }
+    const { container } = render(
+      <QuoinFieldProvider mode="edit" store={store} docKey="home" blockId="b1">
+        <Heading />
+      </QuoinFieldProvider>,
+    )
+    const h1 = container.querySelector('h1') as HTMLElement
+    expect(h1).toBeTruthy()
+    expect(h1.getAttribute('contenteditable')).toBeTruthy()
+
+    h1.textContent = 'B'
+    fireEvent.input(h1)
+    expect(store.getState().getValue('home', 'title')).toBe('B')
+  })
+
+  it('public-mode text field is not editable (no ref/contentEditable)', () => {
+    const store = createEditorStore()
+    store
+      .getState()
+      .open('home', { collection: 'home', data: { title: 'A' }, baseData: { title: 'A' } })
+
+    function Heading() {
+      const f = useField({ name: 'title', type: 'text' })
+      return <h1 {...f} />
+    }
+    const { container } = render(
+      <QuoinFieldProvider mode="public" store={store} docKey="home" blockId="b1">
+        <Heading />
+      </QuoinFieldProvider>,
+    )
+    const h1 = container.querySelector('h1') as HTMLElement
+    expect(h1.getAttribute('contenteditable')).toBeFalsy()
+  })
+
+  it('edit-mode non-text field has no ref', () => {
+    const store = createEditorStore()
+    store.getState().open('home', {
+      collection: 'home',
+      data: { hero: { src: '/a.png' } },
+      baseData: { hero: { src: '/a.png' } },
+    })
+    const { result } = renderHook(() => useField({ name: 'hero', type: 'image' }), {
+      wrapper: ({ children }) => (
+        <QuoinFieldProvider mode="edit" store={store} docKey="home" blockId="b1">
+          {children}
+        </QuoinFieldProvider>
+      ),
+    })
+    expect((result.current as { ref?: unknown }).ref).toBeUndefined()
   })
 })

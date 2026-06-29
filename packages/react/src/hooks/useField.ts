@@ -1,17 +1,21 @@
-import { useEffect } from 'react'
+import React, { useEffect } from 'react'
 import { useStore } from 'zustand'
 import { useFieldContext } from '../context/FieldContext'
 import { createEditorStore } from '../store/editor'
 import type { FieldInput } from '../store/editor'
+import { useInlineEditable } from './useInlineEditable'
 
 export interface FieldReturn {
   value: unknown
   name: string
   children?: unknown
   setValue?: (value: unknown) => void
+  ref?: React.RefObject<HTMLElement | null>
   'data-quoin-field'?: string
   [key: string]: unknown
 }
+
+const INLINE_TEXT = new Set(['text', 'textarea', 'code'])
 
 const TEXT_TYPES = new Set(['text', 'textarea', 'richtext', 'code'])
 const SPREAD_TYPES = new Set(['image', 'file', 'link', 'group'])
@@ -46,14 +50,21 @@ export function useField(def: FieldInput): FieldReturn {
     return () => ctx.store.getState().unregisterField(ctx.blockId, name)
   }, [ctx, name, path]) // dep on def.name (stable string) not def object — avoids per-render re-registration
 
+  const isInlineText = INLINE_TEXT.has(def.type)
+  const active = !!ctx && ctx.mode === 'edit' && isInlineText
+  const { ref } = useInlineEditable(active, (text) => {
+    if (ctx && ctx.mode === 'edit') ctx.store.getState().setValue(ctx.docKey, path, text)
+  })
+
   const resolved = value ?? def.default
   const base = shape(def, resolved)
 
   if (!ctx || ctx.mode === 'public') return base
 
-  return {
+  const editProps: FieldReturn = {
     ...base,
     setValue: (v: unknown) => ctx.store.getState().setValue(ctx.docKey, path, v),
     'data-quoin-field': `${ctx.docKey}:${ctx.blockId}:${def.name}`,
   }
+  return isInlineText ? { ...editProps, ref } : editProps
 }
