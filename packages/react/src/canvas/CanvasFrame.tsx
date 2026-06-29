@@ -14,12 +14,19 @@ export function CanvasFrame({ styles = [], title = 'Quoin canvas', children }: C
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const [body, setBody] = useState<HTMLElement | null>(null)
 
+  // Stable key derived from content so the effect only re-fires when the actual
+  // hrefs change, not on every render when the parent passes an inline array literal.
+  const stylesKey = styles.join('\n')
+
   useEffect(() => {
     const doc = iframeRef.current?.contentDocument
     if (!doc) return
-    injectStyles(doc, styles)
+    const injected = injectStyles(doc, styles)
     setBody(doc.body)
-  }, [styles])
+    return () => {
+      injected.forEach((link) => link.remove())
+    }
+  }, [stylesKey]) // dep is the content key, not the array identity
 
   return (
     <>
