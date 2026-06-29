@@ -67,12 +67,6 @@ importers:
 
   packages/admin:
     dependencies:
-      '@quoin/core':
-        specifier: workspace:*
-        version: link:../core
-      '@quoin/react':
-        specifier: workspace:*
-        version: link:../react
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
