@@ -15,7 +15,7 @@ const config: KnipConfig = {
     },
     'packages/*': {
       entry: ['src/index.ts', 'tsup.config.ts'],
-      project: ['src/**/*.ts'],
+      project: ['src/**/*.{ts,tsx}'],
     },
     'packages/config/eslint-config': {
       entry: ['index.js'],

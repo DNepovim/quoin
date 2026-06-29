@@ -11,3 +11,16 @@ export { defineInput, createInputRegistry } from './inputs/defineInput'
 export type { InputDefinition, InputComponentProps, InputRegistry } from './inputs/defineInput'
 
 export type { BlockProps, FieldValue, InferOptions } from './types'
+
+// Canvas
+export { CanvasFrame } from './canvas/CanvasFrame'
+export type { CanvasFrameProps } from './canvas/CanvasFrame'
+export { injectStyles } from './canvas/head'
+export { BlockRenderer, UnknownBlock } from './canvas/BlockRenderer'
+export type { BlockRendererProps } from './canvas/BlockRenderer'
+export { BlockCanvas } from './canvas/BlockCanvas'
+export type { BlockCanvasProps } from './canvas/BlockCanvas'
+export { useBlockList } from './canvas/useBlockList'
+export type { BlockListApi } from './canvas/useBlockList'
+export { moveBlock, insertBlock, removeBlock } from './canvas/block-ops'
+export type { BlockInstance, BlockComponent, BlockRegistry } from './canvas/types'
