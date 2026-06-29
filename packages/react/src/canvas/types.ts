@@ -1,5 +1,4 @@
 import type { ComponentType } from 'react'
-import type { BlockProps } from '../types'
 
 /** A placed block in a blocks-field array. Matches @quoin/core's `blocks` schema. */
 export interface BlockInstance {
@@ -9,8 +8,13 @@ export interface BlockInstance {
   options?: Record<string, unknown>
 }
 
-/** A user-authored block component (receives typed `options`). */
-export type BlockComponent = ComponentType<BlockProps>
+/** A user-authored block component (receives typed `options`).
+ *  The registry is heterogeneous — each component has a different option shape —
+ *  so this is the loose storage type (mirrors the InputDefinition<any> pattern).
+ *  Individual components should be typed as ComponentType<BlockProps<TConfig>>.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type BlockComponent = ComponentType<{ options: any }>
 
 /** Maps a block name to its component. */
 export type BlockRegistry = Record<string, BlockComponent>

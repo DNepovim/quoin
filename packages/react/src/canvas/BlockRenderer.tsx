@@ -35,8 +35,7 @@ export function BlockRenderer({
       blockId={instance.id}
       blockPath={`${blocksPath}.${index}.fields`}
     >
-      {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-      <Component options={(instance.options ?? {}) as any} />
+      <Component options={instance.options ?? {}} />
     </QuoinFieldProvider>
   )
 }

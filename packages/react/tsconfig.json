@@ -2,8 +2,7 @@
   "extends": "@quoin/tsconfig/react.json",
   "compilerOptions": {
     "outDir": "dist",
-    "rootDir": "src",
-    "types": ["@testing-library/jest-dom"]
+    "rootDir": "src"
   },
   "include": ["src"]
 }
