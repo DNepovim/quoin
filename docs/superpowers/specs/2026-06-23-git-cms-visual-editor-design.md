@@ -39,7 +39,7 @@ Both ship as a versioned npm package suite from our own monorepo and are importe
 
 - **Admin UI:** **shadcn/ui** (Radix primitives + Tailwind + CVA), **themed to the Strelka visual design language** (see §5.1). We take Strelka's _look and interaction patterns only_ — not its code, components, or libraries.
 - **Dark mode:** first-class, via shadcn CSS-variable theming (light + dark token sets). New — not present in Strelka. Applies to admin chrome only, never the iframe canvas.
-- **Richtext:** Tiptap (React-native, headless). Plain inline text uses `use-editable`.
+- **Richtext:** Tiptap (React-native, headless). Plain inline text uses a **native contentEditable** hook (`useInlineEditable`) — chosen over `use-editable` because it is jsdom-unit-testable (the edit→store path) and dependency-free; `use-editable` can be swapped back behind the same hook interface if richer caret handling is needed.
 - **Drag/drop:** dnd-kit (block reorder).
 - **Form state:** **react-hook-form + Zod** for self-contained forms (login, collection documents). **No Formik.**
 - **Block-editor state:** Zustand + Immer store as the single source of truth, with a command pattern for undo/redo; inline-canvas edits and sidebar inputs both write to it.
@@ -354,9 +354,9 @@ which we re-implement against shadcn + our own state layer.
 ### State & forms (no Formik)
 
 - **Blocks-field editor (the visual canvas):** a **Zustand + Immer** store is the single source of
-  truth for the block tree, ordering, and field values. Inline-canvas edits (`use-editable` / Tiptap)
-  and sidebar shadcn inputs both write to this store. A **command pattern** over the store gives
-  undo/redo.
+  truth for the block tree, ordering, and field values. Inline-canvas edits (native contentEditable
+  for plain text / Tiptap for richtext) and sidebar shadcn inputs both write to this store. A
+  **command pattern** over the store gives undo/redo.
 - **Self-contained forms** (login, collection documents): **react-hook-form + Zod** with shadcn's
   `Form`/`FormField` components.
 - **`useField` generalizes Strelka's `useValue`:** editor-only in Strelka; ours is **isomorphic**
@@ -442,7 +442,7 @@ These are the verbatim values from Strelka (`apps/admin/app/root.tsx`, `libs/adm
 Added: `react@19` (+ the **React Compiler** babel/swc plugin), `shadcn/ui` components (Radix
 primitives), `class-variance-authority`, `tailwind-merge`, `clsx`, `lucide-react`, `react-hook-form`,
 `@hookform/resolvers`, `zustand`, `immer`, `zod@4`, `@dnd-kit/*`, `@tanstack/react-table`,
-`use-editable`, `@tiptap/*`.
+`@tiptap/*` (richtext). Plain inline text uses a native contentEditable hook (no `use-editable` dep).
 Not used (vs. Strelka): `@emotion/*`, `formik`, `@headlessui/react`, `react-toggle`,
 `react-tiny-popover`, `@remix-run/react`.
 
