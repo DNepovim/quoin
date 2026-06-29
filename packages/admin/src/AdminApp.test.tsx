@@ -23,6 +23,7 @@ describe('AdminApp', () => {
     expect(currentView(container)).toBe('home')
   })
 
+  // fireEvent (not native .click()): React 19 + jsdom doesn't flush state updates from a raw native click.
   it('clicking a multiple collection routes to its list view', () => {
     const { container } = render(<AdminApp config={config} />)
     fireEvent.click(within(screen.getByRole('navigation')).getByText('Blog'))
