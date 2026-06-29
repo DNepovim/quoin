@@ -1,7 +1,7 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef } from 'react'
 
 interface InlineEditable {
-  ref: RefObject<HTMLElement | null>
+  ref: (el: HTMLElement | null) => void
 }
 
 /**
@@ -13,17 +13,26 @@ interface InlineEditable {
  * Uses setAttribute('contenteditable', 'true') rather than the React prop so
  * that jsdom's getAttribute reflects it correctly in tests, and to avoid
  * React's "contentEditable contains children managed by React" warning.
+ *
+ * Returns a callback ref (stable identity) so it is assignable to any
+ * element's `Ref<T>` via function-parameter contravariance — meaning
+ * `<h1 {...field} />` compiles without any cast.
  */
 export function useInlineEditable(
   active: boolean,
   onChange: (text: string) => void,
 ): InlineEditable {
-  const ref = useRef<HTMLElement | null>(null)
+  const elRef = useRef<HTMLElement | null>(null)
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
 
+  // Stable callback ref — identity never changes across renders.
+  const refCb = useRef((el: HTMLElement | null) => {
+    elRef.current = el
+  }).current
+
   useEffect(() => {
-    const el = ref.current
+    const el = elRef.current
     if (!el || !active) return
 
     el.setAttribute('contenteditable', 'true')
@@ -40,5 +49,5 @@ export function useInlineEditable(
     }
   }, [active])
 
-  return { ref }
+  return { ref: refCb }
 }

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import { useFieldContext } from '../context/FieldContext'
 import { createEditorStore } from '../store/editor'
@@ -8,9 +8,9 @@ import { useInlineEditable } from './useInlineEditable'
 export interface FieldReturn {
   value: unknown
   name: string
-  children?: unknown
+  children?: ReactNode
   setValue?: (value: unknown) => void
-  ref?: React.RefObject<HTMLElement | null>
+  ref?: (el: HTMLElement | null) => void
   'data-quoin-field'?: string
   [key: string]: unknown
 }
@@ -22,7 +22,7 @@ const SPREAD_TYPES = new Set(['image', 'file', 'link', 'group'])
 
 function shape(def: FieldInput, value: unknown): FieldReturn {
   const base: FieldReturn = { value, name: def.name }
-  if (TEXT_TYPES.has(def.type)) return { ...base, children: value }
+  if (TEXT_TYPES.has(def.type)) return { ...base, children: value as ReactNode }
   if (value && typeof value === 'object' && SPREAD_TYPES.has(def.type)) {
     return { ...base, ...(value as Record<string, unknown>) }
   }

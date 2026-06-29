@@ -104,7 +104,7 @@ describe('useField — in-place text editing', () => {
 
     function Heading() {
       const f = useField({ name: 'title', type: 'text' })
-      return <h1 {...(f as React.HTMLAttributes<HTMLHeadingElement>)} />
+      return <h1 {...f} />
     }
     const { container } = render(
       <QuoinFieldProvider mode="edit" store={store} docKey="home" blockId="b1">
@@ -128,7 +128,7 @@ describe('useField — in-place text editing', () => {
 
     function Heading() {
       const f = useField({ name: 'title', type: 'text' })
-      return <h1 {...(f as React.HTMLAttributes<HTMLHeadingElement>)} />
+      return <h1 {...f} />
     }
     const { container } = render(
       <QuoinFieldProvider mode="public" store={store} docKey="home" blockId="b1">

@@ -6,7 +6,7 @@ import { useInlineEditable } from './useInlineEditable'
 function Harness({ active, onChange }: { active: boolean; onChange: (t: string) => void }) {
   const { ref } = useInlineEditable(active, onChange)
   return (
-    <p ref={ref as React.Ref<HTMLParagraphElement>} data-testid="t">
+    <p ref={ref} data-testid="t">
       hello
     </p>
   )
