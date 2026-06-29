@@ -1,0 +1,43 @@
+@import 'tailwindcss';
+@source './**/*.{ts,tsx}';
+
+/* Strelka design tokens (spec §5.1). Light on :root, dark on .quoin-admin.dark */
+:root {
+  --background: #f8f8f8;
+  --card: #ffffff;
+  --foreground: #000000;
+  --border: #cccccc;
+  --muted: #eeeeee;
+  --primary: #93b685;
+  --destructive: #ff0000;
+  --radius: 4px;
+  --font-mono: 'Noto Sans Mono', ui-monospace, monospace;
+}
+
+.dark {
+  --background: #121212;
+  --card: #1e1e1e;
+  --foreground: #e5e5e5;
+  --border: #3a3a3a;
+  --muted: #262626;
+  --primary: #93b685;
+  --destructive: #ef4444;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-destructive: var(--destructive);
+  --radius-quoin: var(--radius);
+  --font-mono: var(--font-mono);
+}
+
+.quoin-admin {
+  font-family: var(--font-mono);
+  background: var(--background);
+  color: var(--foreground);
+}
