@@ -1,5 +1,5 @@
 {
-  "extends": "../../tsconfig.base.json",
+  "extends": "@quoin/tsconfig/react.json",
   "compilerOptions": { "outDir": "dist", "rootDir": "src" },
   "include": ["src"]
 }
