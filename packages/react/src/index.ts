@@ -24,3 +24,9 @@ export { useBlockList } from './canvas/useBlockList'
 export type { BlockListApi } from './canvas/useBlockList'
 export { moveBlock, insertBlock, removeBlock } from './canvas/block-ops'
 export type { BlockInstance, BlockComponent, BlockRegistry } from './canvas/types'
+
+// Richtext
+export { RichText } from './richtext/RichText'
+export type { RichTextProps, RichTextField } from './richtext/RichText'
+export { RichTextEditor } from './richtext/RichTextEditor'
+export type { RichTextEditorProps } from './richtext/RichTextEditor'
