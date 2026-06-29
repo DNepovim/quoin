@@ -5,3 +5,12 @@ export type { SidebarItem, SidebarProps } from './shell/Sidebar'
 export { ThemeProvider, useTheme } from './theme/ThemeProvider'
 export type { Theme } from './theme/ThemeProvider'
 export { cn } from './lib/cn'
+
+// Admin app + navigation
+export { AdminApp } from './AdminApp'
+export type { AdminAppProps } from './AdminApp'
+export { buildAdminNav } from './nav/buildAdminNav'
+export type { AdminNavItem } from './nav/buildAdminNav'
+export { useAdminRouter } from './nav/useAdminRouter'
+export type { AdminRoute, AdminRouter } from './nav/useAdminRouter'
+export { ViewRouter } from './views/ViewRouter'
