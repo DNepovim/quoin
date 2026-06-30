@@ -1,0 +1,71 @@
+import type { FieldInput } from '@quoin/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { BooleanInput, BUILTIN_INPUTS, NumberInput, SelectInput, TextInput } from './builtins'
+
+afterEach(cleanup)
+
+const textDef: FieldInput = { name: 'title', type: 'text', label: 'Title' }
+const numberDef: FieldInput = { name: 'count', type: 'number', label: 'Count' }
+const boolDef: FieldInput = { name: 'draft', type: 'boolean', label: 'Draft' }
+const selectDef: FieldInput = {
+  name: 'status',
+  type: 'select',
+  label: 'Status',
+  options: ['open', { value: 'closed', label: 'Closed' }],
+}
+
+describe('BUILTIN_INPUTS', () => {
+  it('registers the baseline scalar types', () => {
+    expect(Object.keys(BUILTIN_INPUTS).sort()).toEqual(
+      ['boolean', 'date', 'number', 'select', 'text', 'textarea'].sort(),
+    )
+  })
+})
+
+describe('TextInput', () => {
+  it('renders the value and emits string changes', () => {
+    const onChange = vi.fn()
+    render(<TextInput value="hello" onChange={onChange} def={textDef} />)
+    const input = screen.getByRole('textbox')
+    expect(input).toHaveValue('hello')
+    fireEvent.change(input, { target: { value: 'world' } })
+    expect(onChange).toHaveBeenCalledWith('world')
+  })
+})
+
+describe('NumberInput', () => {
+  it('emits a number, and undefined when cleared', () => {
+    const onChange = vi.fn()
+    render(<NumberInput value={3} onChange={onChange} def={numberDef} />)
+    const input = screen.getByRole('spinbutton')
+    expect(input).toHaveValue(3)
+    fireEvent.change(input, { target: { value: '7' } })
+    expect(onChange).toHaveBeenCalledWith(7)
+    fireEvent.change(input, { target: { value: '' } })
+    expect(onChange).toHaveBeenLastCalledWith(undefined)
+  })
+})
+
+describe('BooleanInput', () => {
+  it('emits the checked state', () => {
+    const onChange = vi.fn()
+    render(<BooleanInput value={false} onChange={onChange} def={boolDef} />)
+    const box = screen.getByRole('checkbox')
+    expect(box).not.toBeChecked()
+    fireEvent.click(box)
+    expect(onChange).toHaveBeenCalledWith(true)
+  })
+})
+
+describe('SelectInput', () => {
+  it('renders options (string + {value,label}) and emits the chosen value', () => {
+    const onChange = vi.fn()
+    render(<SelectInput value="open" onChange={onChange} def={selectDef} />)
+    const select = screen.getByRole('combobox')
+    expect(screen.getByRole('option', { name: 'Closed' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'open' })).toBeInTheDocument()
+    fireEvent.change(select, { target: { value: 'closed' } })
+    expect(onChange).toHaveBeenCalledWith('closed')
+  })
+})
