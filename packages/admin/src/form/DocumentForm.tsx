@@ -1,4 +1,3 @@
-// packages/admin/src/form/DocumentForm.tsx
 import type { CollectionDef, DocumentData } from '@quoin/core'
 import type { InputRegistry } from '@quoin/react'
 import { useEffect, type ReactNode } from 'react'

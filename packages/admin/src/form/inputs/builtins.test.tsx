@@ -73,4 +73,11 @@ describe('SelectInput', () => {
     fireEvent.change(select, { target: { value: 'closed' } })
     expect(onChange).toHaveBeenCalledWith('closed')
   })
+
+  it('emits undefined when the empty placeholder is chosen', () => {
+    const onChange = vi.fn()
+    render(<SelectInput value="open" onChange={onChange} def={selectDef} />)
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '' } })
+    expect(onChange).toHaveBeenCalledWith(undefined)
+  })
 })

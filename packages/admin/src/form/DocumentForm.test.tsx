@@ -1,4 +1,3 @@
-// packages/admin/src/form/DocumentForm.test.tsx
 import type { CollectionDef } from '@quoin/core'
 import { createEditorStore } from '@quoin/react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'

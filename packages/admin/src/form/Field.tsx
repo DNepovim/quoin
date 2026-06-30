@@ -1,4 +1,3 @@
-// packages/admin/src/form/Field.tsx
 import type { FieldDef } from '@quoin/core'
 import type { FieldInput, InputRegistry } from '@quoin/react'
 import { useState, type ReactNode } from 'react'

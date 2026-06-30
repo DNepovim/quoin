@@ -1,4 +1,3 @@
-// packages/admin/src/form/Field.test.tsx
 import type { FieldDef } from '@quoin/core'
 import { createEditorStore } from '@quoin/react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'

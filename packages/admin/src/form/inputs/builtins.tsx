@@ -76,7 +76,7 @@ export function SelectInput({ value, onChange, def, error }: BuiltinInputProps):
       value={typeof value === 'string' ? value : ''}
       aria-invalid={error ? true : undefined}
       className={controlClass(error)}
-      onChange={(e) => onChange(e.target.value)}
+      onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
     >
       <option value="">—</option>
       {options.map((o) => {
