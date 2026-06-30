@@ -14,3 +14,24 @@ export type { AdminNavItem } from './nav/buildAdminNav'
 export { useAdminRouter } from './nav/useAdminRouter'
 export type { AdminRoute, AdminRouter } from './nav/useAdminRouter'
 export { ViewRouter } from './views/ViewRouter'
+
+// Document form
+export { AdminStoreProvider, useEditorStore } from './store/AdminStoreContext'
+export type { AdminStoreProviderProps } from './store/AdminStoreContext'
+export { DocumentForm } from './form/DocumentForm'
+export type { DocumentFormProps } from './form/DocumentForm'
+export { Field } from './form/Field'
+export type { FieldProps } from './form/Field'
+export { resolveInput } from './form/resolveInput'
+export type { ResolvedInput } from './form/resolveInput'
+export { validateField } from './form/validateField'
+export {
+  BUILTIN_INPUTS,
+  TextInput,
+  TextareaInput,
+  NumberInput,
+  BooleanInput,
+  SelectInput,
+  DateInput,
+} from './form/inputs/builtins'
+export type { BuiltinInputProps, BuiltinInputComponent } from './form/inputs/builtins'
