@@ -56,6 +56,11 @@ describe('BooleanInput', () => {
     fireEvent.click(box)
     expect(onChange).toHaveBeenCalledWith(true)
   })
+
+  it('marks the checkbox invalid when an error is present', () => {
+    render(<BooleanInput value={false} onChange={() => {}} def={boolDef} error="bad" />)
+    expect(screen.getByRole('checkbox')).toHaveAttribute('aria-invalid', 'true')
+  })
 })
 
 describe('SelectInput', () => {

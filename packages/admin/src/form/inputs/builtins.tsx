@@ -55,12 +55,13 @@ export function NumberInput({ value, onChange, def, error }: BuiltinInputProps):
   )
 }
 
-export function BooleanInput({ value, onChange, def }: BuiltinInputProps): ReactNode {
+export function BooleanInput({ value, onChange, def, error }: BuiltinInputProps): ReactNode {
   return (
     <input
       id={def.name}
       type="checkbox"
       checked={value === true}
+      aria-invalid={error ? true : undefined}
       aria-label={def.label ?? def.name}
       onChange={(e) => onChange(e.target.checked)}
     />
