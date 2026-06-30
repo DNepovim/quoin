@@ -5,7 +5,7 @@ import { AdminApp } from './AdminApp'
 
 const config: QuoinConfig = {
   collections: {
-    home: { type: 'single', label: 'Home', fields: {} },
+    home: { type: 'single', label: 'Home', fields: { title: { type: 'text', label: 'Title' } } },
     posts: { type: 'multiple', label: 'Blog', slug: { from: 'title' }, fields: {} },
   },
 }
@@ -34,5 +34,12 @@ describe('AdminApp', () => {
     const { container } = render(<AdminApp config={config} />)
     fireEvent.click(within(screen.getByRole('navigation')).getByText('Home'))
     expect(currentView(container)).toBe('single')
+  })
+
+  it('renders the document form when a single collection is selected', () => {
+    const { container } = render(<AdminApp config={config} />)
+    fireEvent.click(within(screen.getByRole('navigation')).getByText('Home'))
+    expect(container.querySelector('[data-document-form="home"]')).toBeInTheDocument()
+    expect(screen.getByLabelText('Title')).toBeInTheDocument()
   })
 })

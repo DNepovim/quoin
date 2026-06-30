@@ -3,6 +3,7 @@ import { buildAdminNav } from './nav/buildAdminNav'
 import { useAdminRouter } from './nav/useAdminRouter'
 import { AppShell } from './shell/AppShell'
 import type { SidebarItem } from './shell/Sidebar'
+import { AdminStoreProvider } from './store/AdminStoreContext'
 import { ViewRouter } from './views/ViewRouter'
 
 export interface AdminAppProps {
@@ -18,8 +19,10 @@ export function AdminApp({ config }: AdminAppProps) {
   }))
 
   return (
-    <AppShell items={items}>
-      <ViewRouter config={config} route={router.route} />
-    </AppShell>
+    <AdminStoreProvider>
+      <AppShell items={items}>
+        <ViewRouter config={config} route={router.route} />
+      </AppShell>
+    </AdminStoreProvider>
   )
 }
