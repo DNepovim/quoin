@@ -1,0 +1,56 @@
+import type { QuoinConfig } from '@quoin/core'
+import { useState } from 'react'
+import { useStore } from 'zustand'
+import { useEditorStore } from '../store/AdminStoreContext'
+import { useAdapter } from './AdapterContext'
+import { buildChangeset } from './buildChangeset'
+import { validatePending, type InvalidDocument } from './validatePending'
+
+export type PublishStatus = 'idle' | 'publishing' | 'error' | 'blocked'
+
+export interface PublishApi {
+  pendingCount: number
+  status: PublishStatus
+  invalid: InvalidDocument[]
+  publish: () => Promise<void>
+  discardAll: () => void
+}
+
+export function usePublish(config: QuoinConfig): PublishApi {
+  const store = useEditorStore()
+  const adapter = useAdapter()
+  const pendingCount = useStore(store, (s) => s.pendingKeys().length)
+  const [status, setStatus] = useState<PublishStatus>('idle')
+  const [invalid, setInvalid] = useState<InvalidDocument[]>([])
+
+  const publish = async () => {
+    const state = store.getState()
+    const keys = state.pendingKeys()
+    if (keys.length === 0) return
+    const docStates = keys.map((k) => state.documents[k]).filter((d) => d !== undefined)
+
+    const problems = validatePending(config, docStates)
+    if (problems.length > 0) {
+      setInvalid(problems)
+      setStatus('blocked')
+      return
+    }
+
+    setInvalid([])
+    setStatus('publishing')
+    try {
+      await adapter.commit(buildChangeset(config, docStates))
+      store.getState().markCommitted(keys)
+      setStatus('idle')
+    } catch {
+      setStatus('error')
+    }
+  }
+
+  const discardAll = () => {
+    const state = store.getState()
+    for (const key of state.pendingKeys()) state.discard(key)
+  }
+
+  return { pendingCount, status, invalid, publish, discardAll }
+}
