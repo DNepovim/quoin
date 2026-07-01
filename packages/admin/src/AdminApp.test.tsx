@@ -1,6 +1,6 @@
 import type { QuoinConfig } from '@quoin/core'
 import { createMemoryAdapter } from '@quoin/core'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { AdminApp } from './AdminApp'
 
@@ -52,6 +52,20 @@ describe('AdminApp', () => {
     fireEvent.click(within(screen.getByRole('navigation')).getByText('Home'))
     expect(await screen.findByLabelText('Title')).toBeInTheDocument()
     expect(container.querySelector('[data-document-form="home"]')).toBeInTheDocument()
+  })
+
+  it('publishes an edited document to the adapter', async () => {
+    const adapter = createMemoryAdapter()
+    renderApp(adapter)
+    // open the single Home doc and edit it
+    fireEvent.click(within(screen.getByRole('navigation')).getByText('Home'))
+    const title = await screen.findByLabelText('Title')
+    fireEvent.change(title, { target: { value: 'Committed' } })
+    // the publish bar reflects the pending change and commits it
+    expect(screen.getByText(/1 pending/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /publish/i }))
+    await waitFor(() => expect(screen.getByText(/0 pending/i)).toBeInTheDocument())
+    expect(await adapter.read('content/home.json')).not.toBeNull()
   })
 
   it('lists items and opens one from a multiple collection', async () => {

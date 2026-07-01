@@ -2,6 +2,7 @@ import type { Adapter, QuoinConfig } from '@quoin/core'
 import { AdapterProvider } from './data/AdapterContext'
 import { buildAdminNav } from './nav/buildAdminNav'
 import { useAdminRouter } from './nav/useAdminRouter'
+import { PublishBar } from './PublishBar'
 import { AppShell } from './shell/AppShell'
 import type { SidebarItem } from './shell/Sidebar'
 import { AdminStoreProvider } from './store/AdminStoreContext'
@@ -24,6 +25,7 @@ export function AdminApp({ config, adapter }: AdminAppProps) {
     <AdapterProvider adapter={adapter}>
       <AdminStoreProvider>
         <AppShell items={items}>
+          <PublishBar config={config} />
           <ViewRouter config={config} route={router.route} onOpenItem={router.openItem} />
         </AppShell>
       </AdminStoreProvider>
