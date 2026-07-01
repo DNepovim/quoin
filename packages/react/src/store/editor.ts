@@ -30,6 +30,7 @@ export interface EditorState {
   isDirty: (key: string) => boolean
   pendingKeys: () => string[]
   discard: (key: string) => void
+  markCommitted: (keys: string[]) => void
   undo: () => void
   redo: () => void
   canUndo: () => boolean
@@ -83,6 +84,16 @@ export function createEditorStore() {
         const doc = s.documents[key]
         if (!doc) return s
         return { documents: { ...s.documents, [key]: { ...doc, data: doc.baseData } } }
+      }),
+
+    markCommitted: (keys) =>
+      set((s) => {
+        const documents = { ...s.documents }
+        for (const key of keys) {
+          const doc = documents[key]
+          if (doc) documents[key] = { ...doc, baseData: doc.data }
+        }
+        return { documents }
       }),
 
     undo: () => {

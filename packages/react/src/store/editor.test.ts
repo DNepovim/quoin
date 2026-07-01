@@ -73,3 +73,26 @@ describe('editor store — field registry', () => {
     expect(s.getFields('b1').map((f) => f.name)).toEqual(['body'])
   })
 })
+
+describe('markCommitted', () => {
+  it('snapshots data into baseData so the document is no longer dirty', () => {
+    const store = createEditorStore()
+    store.getState().open('home', {
+      collection: 'home',
+      data: { title: 'a' },
+      baseData: { title: 'a' },
+    })
+    store.getState().setValue('home', 'title', 'b')
+    expect(store.getState().isDirty('home')).toBe(true)
+
+    store.getState().markCommitted(['home'])
+
+    expect(store.getState().isDirty('home')).toBe(false)
+    expect(store.getState().getValue('home', 'title')).toBe('b')
+  })
+
+  it('ignores unknown keys', () => {
+    const store = createEditorStore()
+    expect(() => store.getState().markCommitted(['nope'])).not.toThrow()
+  })
+})
