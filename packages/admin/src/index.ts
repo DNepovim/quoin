@@ -49,3 +49,12 @@ export { DocumentEditor } from './views/DocumentEditor'
 export type { DocumentEditorProps } from './views/DocumentEditor'
 export { ListView } from './views/ListView'
 export type { ListViewProps } from './views/ListView'
+
+// Publish (working set → adapter commit)
+export { PublishBar } from './PublishBar'
+export type { PublishBarProps } from './PublishBar'
+export { usePublish } from './data/usePublish'
+export type { PublishApi, PublishStatus } from './data/usePublish'
+export { buildChangeset } from './data/buildChangeset'
+export { validatePending } from './data/validatePending'
+export type { InvalidDocument } from './data/validatePending'
