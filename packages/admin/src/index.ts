@@ -14,6 +14,7 @@ export type { AdminNavItem } from './nav/buildAdminNav'
 export { useAdminRouter } from './nav/useAdminRouter'
 export type { AdminRoute, AdminRouter } from './nav/useAdminRouter'
 export { ViewRouter } from './views/ViewRouter'
+export type { ViewRouterProps } from './views/ViewRouter'
 
 // Document form
 export { AdminStoreProvider, useEditorStore } from './store/AdminStoreContext'
@@ -35,3 +36,16 @@ export {
   DateInput,
 } from './form/inputs/builtins'
 export type { BuiltinInputProps, BuiltinInputComponent } from './form/inputs/builtins'
+
+// Data layer
+export { AdapterProvider, useAdapter } from './data/AdapterContext'
+export type { AdapterProviderProps } from './data/AdapterContext'
+export { collectionListDir, slugFromFilePath } from './data/paths'
+export { useDocument } from './data/useDocument'
+export type { DocumentLoad } from './data/useDocument'
+export { useCollectionItems } from './data/useCollectionItems'
+export type { CollectionItem, ItemsLoad } from './data/useCollectionItems'
+export { DocumentEditor } from './views/DocumentEditor'
+export type { DocumentEditorProps } from './views/DocumentEditor'
+export { ListView } from './views/ListView'
+export type { ListViewProps } from './views/ListView'
