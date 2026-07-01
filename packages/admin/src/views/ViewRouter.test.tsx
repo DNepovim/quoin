@@ -1,8 +1,10 @@
 import type { QuoinConfig } from '@quoin/core'
+import { createMemoryAdapter } from '@quoin/core'
 import { createEditorStore } from '@quoin/react'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
+import { AdapterProvider } from '../data/AdapterContext'
 import { AdminStoreProvider } from '../store/AdminStoreContext'
 import { ViewRouter } from './ViewRouter'
 
@@ -14,7 +16,11 @@ const config: QuoinConfig = {
 }
 
 function renderRouted(ui: ReactNode) {
-  return render(<AdminStoreProvider store={createEditorStore()}>{ui}</AdminStoreProvider>)
+  return render(
+    <AdapterProvider adapter={createMemoryAdapter()}>
+      <AdminStoreProvider store={createEditorStore()}>{ui}</AdminStoreProvider>
+    </AdapterProvider>,
+  )
 }
 
 function view(container: HTMLElement) {
@@ -55,11 +61,11 @@ describe('ViewRouter', () => {
     expect(view(container)).toBe('not-found')
   })
 
-  it('renders a document form for a single collection', () => {
+  it('renders a document form for a single collection', async () => {
     const { container } = renderRouted(
       <ViewRouter config={config} route={{ kind: 'collection', collection: 'home' }} />,
     )
     expect(container.querySelector('[data-view="single"]')).toBeInTheDocument()
-    expect(container.querySelector('[data-document-form="home"]')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Title')).toBeInTheDocument()
   })
 })

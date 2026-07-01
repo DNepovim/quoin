@@ -1,4 +1,5 @@
-import type { QuoinConfig } from '@quoin/core'
+import type { Adapter, QuoinConfig } from '@quoin/core'
+import { AdapterProvider } from './data/AdapterContext'
 import { buildAdminNav } from './nav/buildAdminNav'
 import { useAdminRouter } from './nav/useAdminRouter'
 import { AppShell } from './shell/AppShell'
@@ -8,9 +9,10 @@ import { ViewRouter } from './views/ViewRouter'
 
 export interface AdminAppProps {
   config: QuoinConfig
+  adapter: Adapter
 }
 
-export function AdminApp({ config }: AdminAppProps) {
+export function AdminApp({ config, adapter }: AdminAppProps) {
   const router = useAdminRouter()
   const items: SidebarItem[] = buildAdminNav(config).map((nav) => ({
     id: nav.id,
@@ -19,10 +21,12 @@ export function AdminApp({ config }: AdminAppProps) {
   }))
 
   return (
-    <AdminStoreProvider>
-      <AppShell items={items}>
-        <ViewRouter config={config} route={router.route} />
-      </AppShell>
-    </AdminStoreProvider>
+    <AdapterProvider adapter={adapter}>
+      <AdminStoreProvider>
+        <AppShell items={items}>
+          <ViewRouter config={config} route={router.route} onOpenItem={router.openItem} />
+        </AppShell>
+      </AdminStoreProvider>
+    </AdapterProvider>
   )
 }

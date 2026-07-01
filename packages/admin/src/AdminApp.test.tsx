@@ -1,4 +1,5 @@
 import type { QuoinConfig } from '@quoin/core'
+import { createMemoryAdapter } from '@quoin/core'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { AdminApp } from './AdminApp'
@@ -6,8 +7,18 @@ import { AdminApp } from './AdminApp'
 const config: QuoinConfig = {
   collections: {
     home: { type: 'single', label: 'Home', fields: { title: { type: 'text', label: 'Title' } } },
-    posts: { type: 'multiple', label: 'Blog', slug: { from: 'title' }, fields: {} },
+    posts: {
+      type: 'multiple',
+      label: 'Blog',
+      slug: { from: 'title' },
+      list: { columns: ['title'] },
+      fields: { title: { type: 'text', label: 'Title' } },
+    },
   },
+}
+
+function renderApp(adapter = createMemoryAdapter()) {
+  return render(<AdminApp config={config} adapter={adapter} />)
 }
 
 function currentView(container: HTMLElement) {
@@ -16,7 +27,7 @@ function currentView(container: HTMLElement) {
 
 describe('AdminApp', () => {
   it('renders nav from config and starts on the home view', () => {
-    const { container } = render(<AdminApp config={config} />)
+    const { container } = renderApp()
     const nav = screen.getByRole('navigation')
     expect(within(nav).getByText('Home')).toBeInTheDocument()
     expect(within(nav).getByText('Blog')).toBeInTheDocument()
@@ -25,21 +36,34 @@ describe('AdminApp', () => {
 
   // fireEvent (not native .click()): React 19 + jsdom doesn't flush state updates from a raw native click.
   it('clicking a multiple collection routes to its list view', () => {
-    const { container } = render(<AdminApp config={config} />)
+    const { container } = renderApp()
     fireEvent.click(within(screen.getByRole('navigation')).getByText('Blog'))
     expect(currentView(container)).toBe('list')
   })
 
   it('clicking a single collection routes to its document view', () => {
-    const { container } = render(<AdminApp config={config} />)
+    const { container } = renderApp()
     fireEvent.click(within(screen.getByRole('navigation')).getByText('Home'))
     expect(currentView(container)).toBe('single')
   })
 
-  it('renders the document form when a single collection is selected', () => {
-    const { container } = render(<AdminApp config={config} />)
+  it('renders the document form when a single collection is selected', async () => {
+    const { container } = renderApp()
     fireEvent.click(within(screen.getByRole('navigation')).getByText('Home'))
+    expect(await screen.findByLabelText('Title')).toBeInTheDocument()
     expect(container.querySelector('[data-document-form="home"]')).toBeInTheDocument()
-    expect(screen.getByLabelText('Title')).toBeInTheDocument()
+  })
+
+  it('lists items and opens one from a multiple collection', async () => {
+    const adapter = createMemoryAdapter({
+      'content/posts/hello.json': JSON.stringify({ title: 'Hello' }),
+    })
+    const { container } = renderApp(adapter)
+    fireEvent.click(within(screen.getByRole('navigation')).getByText('Blog'))
+    const row = await screen.findByText('Hello')
+    fireEvent.click(row.closest('[data-item]')!)
+    expect(container.querySelector('[data-view="item"]')).toBeInTheDocument()
+    await screen.findByLabelText('Title')
+    expect(container.querySelector('[data-document-form="posts/hello"]')).toBeInTheDocument()
   })
 })

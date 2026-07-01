@@ -1,5 +1,5 @@
 import type { CollectionDef } from '@quoin/core'
-import { DocumentForm } from '../form/DocumentForm'
+import { DocumentEditor } from './DocumentEditor'
 
 export function HomeView() {
   return (
@@ -20,16 +20,7 @@ export function SingleDocumentView({
   return (
     <section data-view="single" data-collection={collection}>
       <h1>{def.label}</h1>
-      <DocumentForm collection={collection} def={def} docKey={collection} />
-    </section>
-  )
-}
-
-export function ListView({ collection, def }: { collection: string; def: CollectionDef }) {
-  return (
-    <section data-view="list" data-collection={collection}>
-      <h1>{def.label}</h1>
-      <p className="text-muted">List view — coming in a later plan.</p>
+      <DocumentEditor collection={collection} def={def} />
     </section>
   )
 }
@@ -48,7 +39,7 @@ export function ItemView({
       <h1>
         {def.label}: {slug}
       </h1>
-      <p className="text-muted">Item editor — coming in a later plan.</p>
+      <DocumentEditor collection={collection} def={def} slug={slug} />
     </section>
   )
 }
