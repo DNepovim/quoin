@@ -101,6 +101,36 @@ describe('AdminApp', () => {
     ).toBeInTheDocument()
   })
 
+  it('injects canvasStyles into the block canvas iframe', async () => {
+    const blocksConfig = defineConfig({
+      collections: {
+        home: {
+          type: 'single',
+          label: 'Home',
+          fields: { body: { type: 'blocks', label: 'Body' } },
+        },
+      },
+    })
+    const adapter = createMemoryAdapter({
+      'content/home.json': JSON.stringify({ body: [{ block: 'hero', id: 'a' }] }),
+    })
+    render(
+      <AdminApp
+        config={blocksConfig}
+        adapter={adapter}
+        blocks={{ hero: Hero }}
+        canvasStyles={['/site.css']}
+      />,
+    )
+    fireEvent.click(within(screen.getByRole('navigation')).getByText('Home'))
+    await waitFor(() => {
+      const iframe = document.querySelector('iframe[data-quoin-canvas]') as HTMLIFrameElement | null
+      expect(
+        iframe?.contentDocument?.head.querySelector('link[rel="stylesheet"][href="/site.css"]'),
+      ).toBeTruthy()
+    })
+  })
+
   it('lists items and opens one from a multiple collection', async () => {
     const adapter = createMemoryAdapter({
       'content/posts/hello.json': JSON.stringify({ title: 'Hello' }),

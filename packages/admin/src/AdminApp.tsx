@@ -1,6 +1,7 @@
 import type { Adapter, QuoinConfig } from '@quoin/core'
 import type { BlockRegistry } from '@quoin/react'
 import { BlockRegistryProvider } from './blocks/BlockRegistryContext'
+import { CanvasStylesProvider } from './blocks/CanvasStylesContext'
 import { AdapterProvider } from './data/AdapterContext'
 import { buildAdminNav } from './nav/buildAdminNav'
 import { useAdminRouter } from './nav/useAdminRouter'
@@ -14,9 +15,10 @@ export interface AdminAppProps {
   config: QuoinConfig
   adapter: Adapter
   blocks?: BlockRegistry
+  canvasStyles?: string[]
 }
 
-export function AdminApp({ config, adapter, blocks }: AdminAppProps) {
+export function AdminApp({ config, adapter, blocks, canvasStyles }: AdminAppProps) {
   const router = useAdminRouter()
   const items: SidebarItem[] = buildAdminNav(config).map((nav) => ({
     id: nav.id,
@@ -26,14 +28,16 @@ export function AdminApp({ config, adapter, blocks }: AdminAppProps) {
 
   return (
     <BlockRegistryProvider registry={blocks}>
-      <AdapterProvider adapter={adapter}>
-        <AdminStoreProvider>
-          <AppShell items={items}>
-            <PublishBar config={config} />
-            <ViewRouter config={config} route={router.route} onOpenItem={router.openItem} />
-          </AppShell>
-        </AdminStoreProvider>
-      </AdapterProvider>
+      <CanvasStylesProvider styles={canvasStyles}>
+        <AdapterProvider adapter={adapter}>
+          <AdminStoreProvider>
+            <AppShell items={items}>
+              <PublishBar config={config} />
+              <ViewRouter config={config} route={router.route} onOpenItem={router.openItem} />
+            </AppShell>
+          </AdminStoreProvider>
+        </AdapterProvider>
+      </CanvasStylesProvider>
     </BlockRegistryProvider>
   )
 }
