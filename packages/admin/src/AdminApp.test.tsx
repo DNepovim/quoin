@@ -1,8 +1,14 @@
 import type { QuoinConfig } from '@quoin/core'
-import { createMemoryAdapter } from '@quoin/core'
+import { createMemoryAdapter, defineConfig } from '@quoin/core'
+import type { BlockProps } from '@quoin/react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { AdminApp } from './AdminApp'
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+function Hero(_: BlockProps) {
+  return <div data-testid="hero-block">hero</div>
+}
 
 const config: QuoinConfig = {
   collections: {
@@ -66,6 +72,24 @@ describe('AdminApp', () => {
     fireEvent.click(screen.getByRole('button', { name: /publish/i }))
     await waitFor(() => expect(screen.getByText(/0 pending/i)).toBeInTheDocument())
     expect(await adapter.read('content/home.json')).not.toBeNull()
+  })
+
+  it('renders a blocks field with the provided registry', async () => {
+    const blocksConfig = defineConfig({
+      collections: {
+        home: {
+          type: 'single',
+          label: 'Home',
+          fields: { body: { type: 'blocks', label: 'Body' } },
+        },
+      },
+    })
+    const adapter = createMemoryAdapter({
+      'content/home.json': JSON.stringify({ body: [{ block: 'hero', id: 'a' }] }),
+    })
+    render(<AdminApp config={blocksConfig} adapter={adapter} blocks={{ hero: Hero }} />)
+    fireEvent.click(within(screen.getByRole('navigation')).getByText('Home'))
+    expect(await screen.findByTestId('hero-block')).toBeInTheDocument()
   })
 
   it('lists items and opens one from a multiple collection', async () => {

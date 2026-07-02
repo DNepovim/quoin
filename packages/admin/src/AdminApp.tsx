@@ -1,4 +1,6 @@
 import type { Adapter, QuoinConfig } from '@quoin/core'
+import type { BlockRegistry } from '@quoin/react'
+import { BlockRegistryProvider } from './blocks/BlockRegistryContext'
 import { AdapterProvider } from './data/AdapterContext'
 import { buildAdminNav } from './nav/buildAdminNav'
 import { useAdminRouter } from './nav/useAdminRouter'
@@ -11,9 +13,10 @@ import { ViewRouter } from './views/ViewRouter'
 export interface AdminAppProps {
   config: QuoinConfig
   adapter: Adapter
+  blocks?: BlockRegistry
 }
 
-export function AdminApp({ config, adapter }: AdminAppProps) {
+export function AdminApp({ config, adapter, blocks }: AdminAppProps) {
   const router = useAdminRouter()
   const items: SidebarItem[] = buildAdminNav(config).map((nav) => ({
     id: nav.id,
@@ -22,13 +25,15 @@ export function AdminApp({ config, adapter }: AdminAppProps) {
   }))
 
   return (
-    <AdapterProvider adapter={adapter}>
-      <AdminStoreProvider>
-        <AppShell items={items}>
-          <PublishBar config={config} />
-          <ViewRouter config={config} route={router.route} onOpenItem={router.openItem} />
-        </AppShell>
-      </AdminStoreProvider>
-    </AdapterProvider>
+    <BlockRegistryProvider registry={blocks}>
+      <AdapterProvider adapter={adapter}>
+        <AdminStoreProvider>
+          <AppShell items={items}>
+            <PublishBar config={config} />
+            <ViewRouter config={config} route={router.route} onOpenItem={router.openItem} />
+          </AppShell>
+        </AdminStoreProvider>
+      </AdapterProvider>
+    </BlockRegistryProvider>
   )
 }
