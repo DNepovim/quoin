@@ -64,3 +64,7 @@ export type { InvalidDocument } from './data/validatePending'
 export { BlockRegistryProvider, useBlockRegistry } from './blocks/BlockRegistryContext'
 export type { BlockRegistryProviderProps } from './blocks/BlockRegistryContext'
 export { BlocksInput } from './form/inputs/BlocksInput'
+
+// Canvas styles
+export { CanvasStylesProvider, useCanvasStyles } from './blocks/CanvasStylesContext'
+export type { CanvasStylesProviderProps } from './blocks/CanvasStylesContext'
