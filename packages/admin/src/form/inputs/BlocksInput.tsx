@@ -1,7 +1,8 @@
-import { BlockCanvas, useBlockList } from '@quoin/react'
+import { BlockCanvas, CanvasFrame, useBlockList } from '@quoin/react'
 import type { BlockInstance } from '@quoin/react'
 import type { ReactNode } from 'react'
 import { useBlockRegistry } from '../../blocks/BlockRegistryContext'
+import { useCanvasStyles } from '../../blocks/CanvasStylesContext'
 import { useEditorStore } from '../../store/AdminStoreContext'
 import type { BuiltinInputProps } from './builtins'
 
@@ -12,6 +13,7 @@ function newInstance(block: string): BlockInstance {
 export function BlocksInput({ def, docKey }: BuiltinInputProps): ReactNode {
   const store = useEditorStore()
   const registry = useBlockRegistry()
+  const styles = useCanvasStyles()
   const key = docKey ?? ''
   const path = def.name
   const { blocks, insert } = useBlockList(store, key, path)
@@ -20,14 +22,18 @@ export function BlocksInput({ def, docKey }: BuiltinInputProps): ReactNode {
 
   return (
     <div data-blocks-input={def.name}>
-      <BlockCanvas
-        store={store}
-        docKey={key}
-        mode="edit"
-        registry={registry}
-        blocksPath={path}
-        makeDefaultBlock={first ? () => newInstance(first) : undefined}
-      />
+      <div style={{ height: '28rem' }}>
+        <CanvasFrame styles={styles}>
+          <BlockCanvas
+            store={store}
+            docKey={key}
+            mode="edit"
+            registry={registry}
+            blocksPath={path}
+            makeDefaultBlock={first ? () => newInstance(first) : undefined}
+          />
+        </CanvasFrame>
+      </div>
       <div data-block-palette>
         {names.map((name) => (
           <button

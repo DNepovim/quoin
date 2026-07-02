@@ -1,6 +1,6 @@
 import { createEditorStore } from '@quoin/react'
 import type { BlockInstance, BlockProps, FieldInput } from '@quoin/react'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { BlockRegistryProvider } from '../../blocks/BlockRegistryContext'
 import { AdminStoreProvider } from '../../store/AdminStoreContext'
@@ -18,7 +18,7 @@ function setup(initial: BlockInstance[] = []) {
   store
     .getState()
     .open('home', { collection: 'home', data: { body: initial }, baseData: { body: initial } })
-  render(
+  const { container } = render(
     <AdminStoreProvider store={store}>
       <BlockRegistryProvider registry={registry}>
         <BlocksInput value={initial} onChange={() => {}} def={def} docKey="home" />
@@ -27,29 +27,41 @@ function setup(initial: BlockInstance[] = []) {
   )
   const names = () =>
     (store.getState().getValue('home', 'body') as BlockInstance[]).map((b) => b.block)
-  return { store, names }
+  return { store, names, container }
+}
+
+async function frame(container: HTMLElement): Promise<HTMLElement> {
+  const iframe = container.querySelector('iframe[data-quoin-canvas]') as HTMLIFrameElement | null
+  if (!iframe) throw new Error('no canvas iframe')
+  await waitFor(() => expect(iframe.contentDocument?.body).toBeTruthy())
+  return iframe.contentDocument!.body
 }
 
 afterEach(cleanup)
 
 describe('BlocksInput', () => {
-  it('renders each block instance via the registry', () => {
-    setup([{ block: 'hero', id: 'a' }])
-    expect(screen.getByTestId('hero-block')).toBeInTheDocument()
+  it('renders each block instance via the registry', async () => {
+    const { container } = setup([{ block: 'hero', id: 'a' }])
+    const body = await frame(container)
+    expect(await within(body).findByTestId('hero-block')).toBeInTheDocument()
   })
 
-  it('adds a block from the palette (bootstraps an empty field)', () => {
-    const { names } = setup([])
+  it('adds a block from the palette (bootstraps an empty field)', async () => {
+    const { names, container } = setup([])
+    // the palette lives OUTSIDE the iframe (admin chrome) — query it via screen
     fireEvent.click(screen.getByRole('button', { name: /add hero/i }))
-    expect(names()).toEqual(['hero'])
+    await waitFor(() => expect(names()).toEqual(['hero']))
+    await frame(container) // sanity: the frame exists
   })
 
-  it('removes a block via its controls', () => {
-    const { names } = setup([
+  it('removes a block via its controls', async () => {
+    const { names, container } = setup([
       { block: 'hero', id: 'a' },
       { block: 'hero', id: 'b' },
     ])
-    fireEvent.click(within(screen.getByTestId('block-a')).getByRole('button', { name: /remove/i }))
-    expect(names()).toHaveLength(1)
+    const body = await frame(container)
+    const row = await within(body).findByTestId('block-a')
+    fireEvent.click(within(row).getByRole('button', { name: /remove/i }))
+    await waitFor(() => expect(names()).toHaveLength(1))
   })
 })

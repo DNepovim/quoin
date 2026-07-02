@@ -87,9 +87,18 @@ describe('AdminApp', () => {
     const adapter = createMemoryAdapter({
       'content/home.json': JSON.stringify({ body: [{ block: 'hero', id: 'a' }] }),
     })
-    render(<AdminApp config={blocksConfig} adapter={adapter} blocks={{ hero: Hero }} />)
+    const { container } = render(
+      <AdminApp config={blocksConfig} adapter={adapter} blocks={{ hero: Hero }} />,
+    )
     fireEvent.click(within(screen.getByRole('navigation')).getByText('Home'))
-    expect(await screen.findByTestId('hero-block')).toBeInTheDocument()
+    let iframe: HTMLIFrameElement | null = null
+    await waitFor(() => {
+      iframe = container.querySelector('iframe[data-quoin-canvas]') as HTMLIFrameElement | null
+      expect(iframe?.contentDocument?.body).toBeTruthy()
+    })
+    expect(
+      await within(iframe!.contentDocument!.body).findByTestId('hero-block'),
+    ).toBeInTheDocument()
   })
 
   it('lists items and opens one from a multiple collection', async () => {
