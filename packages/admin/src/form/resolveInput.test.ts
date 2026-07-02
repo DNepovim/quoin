@@ -2,6 +2,7 @@ import type { FieldDef } from '@quoin/core'
 import { createInputRegistry, defineInput } from '@quoin/react'
 import { describe, expect, it } from 'vitest'
 import { TextInput } from './inputs/builtins'
+import { RichTextInput } from './inputs/RichTextInput'
 import { resolveInput } from './resolveInput'
 
 describe('resolveInput', () => {
@@ -20,6 +21,11 @@ describe('resolveInput', () => {
   it('returns a custom result with undefined input when not registered', () => {
     const result = resolveInput({ type: 'custom:missing' } as FieldDef, createInputRegistry([]))
     expect(result).toEqual({ kind: 'custom', input: undefined })
+  })
+
+  it('resolves richtext to the built-in editor input', () => {
+    const result = resolveInput({ type: 'richtext' } as FieldDef)
+    expect(result).toEqual({ kind: 'builtin', component: RichTextInput })
   })
 
   it('returns undefined for a not-yet-supported built-in type', () => {

@@ -18,7 +18,7 @@ const selectDef: FieldInput = {
 describe('BUILTIN_INPUTS', () => {
   it('registers the baseline scalar types', () => {
     expect(Object.keys(BUILTIN_INPUTS).sort()).toEqual(
-      ['boolean', 'date', 'number', 'select', 'text', 'textarea'].sort(),
+      ['boolean', 'date', 'number', 'richtext', 'select', 'text', 'textarea'].sort(),
     )
   })
 })
