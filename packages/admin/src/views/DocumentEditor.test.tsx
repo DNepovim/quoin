@@ -1,6 +1,6 @@
 import { createMemoryAdapter } from '@quoin/core'
 import type { CollectionDef } from '@quoin/core'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AdapterProvider } from '../data/AdapterContext'
 import { AdminStoreProvider } from '../store/AdminStoreContext'
@@ -30,7 +30,7 @@ describe('DocumentEditor', () => {
       'content/home.json': JSON.stringify({ title: 'Loaded' }),
     })
     renderEditor(adapter)
-    expect(await screen.findByLabelText('Title')).toHaveValue('Loaded')
+    await waitFor(() => expect(screen.getByLabelText('Title')).toHaveValue('Loaded'))
   })
 
   it('renders the form for a missing document (new)', async () => {
