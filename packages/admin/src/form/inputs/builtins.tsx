@@ -1,6 +1,7 @@
 import type { FieldInput } from '@quoin/react'
 import type { ReactNode } from 'react'
 import { cn } from '../../lib/cn'
+import { BlocksInput } from './BlocksInput'
 import { RichTextInput } from './RichTextInput'
 
 export interface BuiltinInputProps {
@@ -115,4 +116,5 @@ export const BUILTIN_INPUTS: Record<string, BuiltinInputComponent> = {
   select: SelectInput,
   date: DateInput,
   richtext: RichTextInput,
+  blocks: BlocksInput,
 }

@@ -49,7 +49,7 @@ describe('Field', () => {
   })
 
   it('renders an unsupported placeholder for types with no input', () => {
-    setup({ type: 'blocks', label: 'Body' } as FieldDef, 'body')
+    setup({ type: 'image', label: 'Photo' } as FieldDef, 'photo')
     expect(screen.getByText(/unsupported/i)).toBeInTheDocument()
   })
 })

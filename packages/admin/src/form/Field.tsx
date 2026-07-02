@@ -35,7 +35,13 @@ export function Field({ name, def, docKey, registry }: FieldProps): ReactNode {
         {def.required ? ' *' : ''}
       </label>
       {resolved?.kind === 'builtin' ? (
-        <resolved.component value={value} onChange={onChange} def={fieldInput} error={error} />
+        <resolved.component
+          value={value}
+          onChange={onChange}
+          def={fieldInput}
+          error={error}
+          docKey={docKey}
+        />
       ) : resolved?.kind === 'custom' && resolved.input ? (
         <resolved.input.component
           value={value}
