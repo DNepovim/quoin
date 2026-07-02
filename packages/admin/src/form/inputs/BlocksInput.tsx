@@ -1,6 +1,8 @@
 import { BlockCanvas, CanvasFrame, useBlockList } from '@quoin/react'
 import type { BlockInstance } from '@quoin/react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { useBlockConfigs } from '../../blocks/BlockConfigContext'
+import { BlockOptionsSidebar } from '../../blocks/BlockOptionsSidebar'
 import { useBlockRegistry } from '../../blocks/BlockRegistryContext'
 import { useCanvasStyles } from '../../blocks/CanvasStylesContext'
 import { useEditorStore } from '../../store/AdminStoreContext'
@@ -13,7 +15,9 @@ function newInstance(block: string): BlockInstance {
 export function BlocksInput({ def, docKey }: BuiltinInputProps): ReactNode {
   const store = useEditorStore()
   const registry = useBlockRegistry()
+  const configs = useBlockConfigs()
   const styles = useCanvasStyles()
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const key = docKey ?? ''
   const path = def.name
   const { blocks, insert } = useBlockList(store, key, path)
@@ -22,17 +26,27 @@ export function BlocksInput({ def, docKey }: BuiltinInputProps): ReactNode {
 
   return (
     <div data-blocks-input={def.name}>
-      <div style={{ height: '28rem' }}>
-        <CanvasFrame styles={styles}>
-          <BlockCanvas
-            store={store}
-            docKey={key}
-            mode="edit"
-            registry={registry}
-            blocksPath={path}
-            makeDefaultBlock={first ? () => newInstance(first) : undefined}
-          />
-        </CanvasFrame>
+      <div style={{ display: 'grid', gridTemplateColumns: '4fr 1fr', gap: '1rem' }}>
+        <div style={{ height: '28rem' }}>
+          <CanvasFrame styles={styles}>
+            <BlockCanvas
+              store={store}
+              docKey={key}
+              mode="edit"
+              registry={registry}
+              blocksPath={path}
+              makeDefaultBlock={first ? () => newInstance(first) : undefined}
+            />
+          </CanvasFrame>
+        </div>
+        <BlockOptionsSidebar
+          blocks={blocks}
+          configs={configs}
+          docKey={key}
+          blocksPath={path}
+          selectedIndex={selectedIndex}
+          onSelect={setSelectedIndex}
+        />
       </div>
       <div data-block-palette>
         {names.map((name) => (

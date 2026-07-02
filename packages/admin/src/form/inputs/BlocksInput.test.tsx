@@ -2,6 +2,7 @@ import { createEditorStore } from '@quoin/react'
 import type { BlockInstance, BlockProps, FieldInput } from '@quoin/react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { BlockConfigProvider } from '../../blocks/BlockConfigContext'
 import { BlockRegistryProvider } from '../../blocks/BlockRegistryContext'
 import { AdminStoreProvider } from '../../store/AdminStoreContext'
 import { BlocksInput } from './BlocksInput'
@@ -21,7 +22,17 @@ function setup(initial: BlockInstance[] = []) {
   const { container } = render(
     <AdminStoreProvider store={store}>
       <BlockRegistryProvider registry={registry}>
-        <BlocksInput value={initial} onChange={() => {}} def={def} docKey="home" />
+        <BlockConfigProvider
+          configs={{
+            hero: {
+              name: 'hero',
+              label: 'hero',
+              options: { align: { type: 'select', label: 'Align', options: ['left', 'center'] } },
+            },
+          }}
+        >
+          <BlocksInput value={initial} onChange={() => {}} def={def} docKey="home" />
+        </BlockConfigProvider>
       </BlockRegistryProvider>
     </AdminStoreProvider>,
   )
@@ -63,5 +74,16 @@ describe('BlocksInput', () => {
     const row = await within(body).findByTestId('block-a')
     fireEvent.click(within(row).getByRole('button', { name: /remove/i }))
     await waitFor(() => expect(names()).toHaveLength(1))
+  })
+
+  it('edits a block option from the sidebar', async () => {
+    const { store } = setup([{ block: 'hero', id: 'a', options: { align: 'left' } }])
+    // select the block in the sidebar, then edit its option
+    fireEvent.click(screen.getByRole('button', { name: 'hero' }))
+    const select = screen.getByLabelText('Align')
+    fireEvent.change(select, { target: { value: 'center' } })
+    await waitFor(() =>
+      expect(store.getState().getValue('home', 'body.0.options.align')).toBe('center'),
+    )
   })
 })
