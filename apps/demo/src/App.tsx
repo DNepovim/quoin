@@ -1,4 +1,6 @@
 import { AdminApp } from '@quoin/admin'
+import { defineBlockConfig } from '@quoin/core'
+import type { BlockConfig } from '@quoin/core'
 import type { BlockRegistry } from '@quoin/react'
 import { Feature } from './blocks/Feature'
 import { Hero } from './blocks/Hero'
@@ -6,6 +8,26 @@ import { createLocalStorageAdapter } from './localStorageAdapter'
 import { config } from './quoin.config'
 
 const registry: BlockRegistry = { hero: Hero, feature: Feature }
+
+const blockConfigs: Record<string, BlockConfig> = {
+  hero: defineBlockConfig({
+    name: 'hero',
+    label: 'Hero',
+    options: {
+      align: {
+        type: 'select',
+        label: 'Alignment',
+        options: ['left', 'center', 'right'],
+        default: 'center',
+      },
+    },
+  }),
+  feature: defineBlockConfig({
+    name: 'feature',
+    label: 'Feature',
+    options: { emphasis: { type: 'boolean', label: 'Emphasized' } },
+  }),
+}
 
 const adapter = createLocalStorageAdapter({
   'content/home.json': `${JSON.stringify(
@@ -51,6 +73,12 @@ const adapter = createLocalStorageAdapter({
 
 export function App() {
   return (
-    <AdminApp config={config} adapter={adapter} blocks={registry} canvasStyles={['/site.css']} />
+    <AdminApp
+      config={config}
+      adapter={adapter}
+      blocks={registry}
+      blockConfigs={blockConfigs}
+      canvasStyles={['/site.css']}
+    />
   )
 }

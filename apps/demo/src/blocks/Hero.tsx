@@ -1,16 +1,18 @@
 import { useField } from '@quoin/react'
+import type { BlockProps } from '@quoin/react'
 
-/** Example block: a hero with an inline-editable headline + subtitle. */
-export function Hero() {
+/** Example block: a hero with inline-editable text + an `align` option. */
+export function Hero({ options }: BlockProps) {
   const headline = useField({ name: 'headline', type: 'text' })
   const subtitle = useField({ name: 'subtitle', type: 'text' })
+  const align = typeof options.align === 'string' ? options.align : 'center'
   return (
     <section
       style={{
         background: '#eef2ec',
         borderRadius: 8,
         padding: '3rem 1.5rem',
-        textAlign: 'center',
+        textAlign: align as 'left' | 'center' | 'right',
       }}
     >
       <h1
