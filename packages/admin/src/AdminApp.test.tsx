@@ -131,6 +131,40 @@ describe('AdminApp', () => {
     })
   })
 
+  it('edits a block option through the app sidebar', async () => {
+    const blocksConfig = defineConfig({
+      collections: {
+        home: {
+          type: 'single',
+          label: 'Home',
+          fields: { body: { type: 'blocks', label: 'Body' } },
+        },
+      },
+    })
+    const adapter = createMemoryAdapter({
+      'content/home.json': JSON.stringify({
+        body: [{ block: 'hero', id: 'a', options: { align: 'left' } }],
+      }),
+    })
+    render(
+      <AdminApp
+        config={blocksConfig}
+        adapter={adapter}
+        blocks={{ hero: Hero }}
+        blockConfigs={{
+          hero: {
+            name: 'hero',
+            label: 'Hero',
+            options: { align: { type: 'select', label: 'Align', options: ['left', 'center'] } },
+          },
+        }}
+      />,
+    )
+    fireEvent.click(within(screen.getByRole('navigation')).getByText('Home'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Hero' }))
+    expect(screen.getByLabelText('Align')).toHaveValue('left')
+  })
+
   it('lists items and opens one from a multiple collection', async () => {
     const adapter = createMemoryAdapter({
       'content/posts/hello.json': JSON.stringify({ title: 'Hello' }),
