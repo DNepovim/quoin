@@ -50,5 +50,7 @@ const adapter = createLocalStorageAdapter({
 })
 
 export function App() {
-  return <AdminApp config={config} adapter={adapter} blocks={registry} />
+  return (
+    <AdminApp config={config} adapter={adapter} blocks={registry} canvasStyles={['/site.css']} />
+  )
 }

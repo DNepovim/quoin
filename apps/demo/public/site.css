@@ -1,0 +1,24 @@
+/* Sample site styles loaded into the block canvas iframe (see App.tsx canvasStyles).
+   Intentionally distinct from the admin's monospace Strelka chrome so the
+   style-isolated iframe is obvious: blocks render like a real website. */
+body {
+  margin: 0;
+  padding: 1.5rem;
+  font-family: Georgia, 'Times New Roman', serif;
+  color: #1a1a1a;
+  background: #ffffff;
+  line-height: 1.6;
+}
+h1 {
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 2.75rem;
+  letter-spacing: -0.02em;
+}
+h2 {
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 1.75rem;
+}
+p {
+  font-size: 1.125rem;
+  color: #333;
+}
