@@ -8,6 +8,7 @@ export interface BuiltinInputProps {
   onChange: (value: unknown) => void
   def: FieldInput
   error?: string
+  docKey?: string
 }
 
 export type BuiltinInputComponent = (props: BuiltinInputProps) => ReactNode
