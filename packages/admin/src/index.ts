@@ -36,6 +36,7 @@ export {
   DateInput,
 } from './form/inputs/builtins'
 export type { BuiltinInputProps, BuiltinInputComponent } from './form/inputs/builtins'
+export { RichTextInput } from './form/inputs/RichTextInput'
 
 // Data layer
 export { AdapterProvider, useAdapter } from './data/AdapterContext'
