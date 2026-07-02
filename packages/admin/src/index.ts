@@ -59,3 +59,8 @@ export type { PublishApi, PublishStatus } from './data/usePublish'
 export { buildChangeset } from './data/buildChangeset'
 export { validatePending } from './data/validatePending'
 export type { InvalidDocument } from './data/validatePending'
+
+// Blocks (visual editor field)
+export { BlockRegistryProvider, useBlockRegistry } from './blocks/BlockRegistryContext'
+export type { BlockRegistryProviderProps } from './blocks/BlockRegistryContext'
+export { BlocksInput } from './form/inputs/BlocksInput'
