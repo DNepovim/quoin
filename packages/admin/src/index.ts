@@ -68,3 +68,9 @@ export { BlocksInput } from './form/inputs/BlocksInput'
 // Canvas styles
 export { CanvasStylesProvider, useCanvasStyles } from './blocks/CanvasStylesContext'
 export type { CanvasStylesProviderProps } from './blocks/CanvasStylesContext'
+
+// Block options sidebar
+export { BlockConfigProvider, useBlockConfigs } from './blocks/BlockConfigContext'
+export type { BlockConfigProviderProps } from './blocks/BlockConfigContext'
+export { BlockOptionsSidebar } from './blocks/BlockOptionsSidebar'
+export type { BlockOptionsSidebarProps } from './blocks/BlockOptionsSidebar'
