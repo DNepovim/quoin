@@ -44,6 +44,7 @@ export function ListView({ collection, def, onOpenItem }: ListViewProps): ReactN
         type="button"
         className="border-border bg-card mb-3 border px-3 py-1 font-mono text-sm"
         onClick={onNew}
+        disabled={load.status !== 'ready'}
       >
         New {def.label}
       </button>

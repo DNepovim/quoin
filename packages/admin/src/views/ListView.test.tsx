@@ -1,5 +1,5 @@
 import { createMemoryAdapter } from '@quoin/core'
-import type { CollectionDef } from '@quoin/core'
+import type { Adapter, CollectionDef } from '@quoin/core'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AdapterProvider } from '../data/AdapterContext'
@@ -83,5 +83,15 @@ describe('ListView', () => {
       }),
     )
     expect(onOpenItem).toHaveBeenCalledWith('posts', 'hello-copy')
+  })
+
+  it('disables New while the collection is loading', () => {
+    const pending: Adapter = {
+      list: () => new Promise(() => {}),
+      read: () => Promise.resolve(null),
+      commit: () => Promise.resolve({ commit: 'x' }),
+    }
+    renderList(pending)
+    expect(screen.getByRole('button', { name: /new blog/i })).toBeDisabled()
   })
 })
