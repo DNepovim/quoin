@@ -85,9 +85,62 @@ export function createGitHubAdapter(options: GitHubAdapterOptions): Adapter {
       return res.text()
     },
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    commit(_changeset: Changeset): Promise<CommitResult> {
-      throw new Error('not implemented')
+    async commit(changeset: Changeset): Promise<CommitResult> {
+      const ref = await json<{ object: { sha: string } }>(
+        await api('GET', `${repoPath}/git/ref/heads/${branch}`),
+        'get ref',
+      )
+      const headSha = ref.object.sha
+      const headCommit = await json<{ tree: { sha: string } }>(
+        await api('GET', `${repoPath}/git/commits/${headSha}`),
+        'get commit',
+      )
+
+      const tree: { path: string; mode: '100644'; type: 'blob'; sha: string | null }[] = []
+      for (const change of changeset.changes) {
+        if (change.op === 'write') {
+          const blob = await json<{ sha: string }>(
+            await api('POST', `${repoPath}/git/blobs`, {
+              body: { content: change.content, encoding: 'utf-8' },
+            }),
+            'create blob',
+          )
+          tree.push({ path: change.path, mode: '100644', type: 'blob', sha: blob.sha })
+        } else if (change.op === 'delete') {
+          tree.push({ path: change.path, mode: '100644', type: 'blob', sha: null })
+        } else {
+          throw new Error(`GitHub adapter: unsupported op '${change.op}'`)
+        }
+      }
+
+      const newTree = await json<{ sha: string }>(
+        await api('POST', `${repoPath}/git/trees`, {
+          body: { base_tree: headCommit.tree.sha, tree },
+        }),
+        'create tree',
+      )
+
+      const commitBody: Record<string, unknown> = {
+        message: changeset.message ?? 'Update content',
+        tree: newTree.sha,
+        parents: [headSha],
+      }
+      if (changeset.author) {
+        commitBody.author = { name: changeset.author.name, email: changeset.author.email }
+      }
+      const newCommit = await json<{ sha: string }>(
+        await api('POST', `${repoPath}/git/commits`, { body: commitBody }),
+        'create commit',
+      )
+
+      await json<unknown>(
+        await api('PATCH', `${repoPath}/git/refs/heads/${branch}`, {
+          body: { sha: newCommit.sha },
+        }),
+        'update ref',
+      )
+
+      return { commit: newCommit.sha }
     },
   }
 }
