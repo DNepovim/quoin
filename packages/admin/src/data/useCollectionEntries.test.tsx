@@ -1,0 +1,52 @@
+// packages/admin/src/data/useCollectionEntries.test.tsx
+import { createMemoryAdapter } from '@quoin/core'
+import type { Adapter, CollectionDef } from '@quoin/core'
+import { createEditorStore } from '@quoin/react'
+import type { EditorStore } from '@quoin/react'
+import { renderHook, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { describe, expect, it } from 'vitest'
+import { AdminStoreProvider } from '../store/AdminStoreContext'
+import { AdapterProvider } from './AdapterContext'
+import { useCollectionEntries } from './useCollectionEntries'
+
+const posts: CollectionDef = {
+  type: 'multiple',
+  label: 'Blog',
+  slug: { from: 'title' },
+  fields: {},
+}
+
+function wrapper(adapter: Adapter, store: EditorStore) {
+  return ({ children }: { children: ReactNode }) => (
+    <AdapterProvider adapter={adapter}>
+      <AdminStoreProvider store={store}>{children}</AdminStoreProvider>
+    </AdapterProvider>
+  )
+}
+
+describe('useCollectionEntries', () => {
+  it('merges adapter items with pending-new store docs', async () => {
+    const adapter = createMemoryAdapter({
+      'content/posts/hello.json': JSON.stringify({ title: 'Hello' }),
+    })
+    const store = createEditorStore()
+    store.getState().createDoc('posts/draft-1', {
+      collection: 'posts',
+      slug: 'draft-1',
+      data: { title: 'Draft One' },
+      baseData: {},
+    })
+
+    const { result } = renderHook(() => useCollectionEntries('posts', posts), {
+      wrapper: wrapper(adapter, store),
+    })
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    const state = result.current
+    if (state.status !== 'ready') throw new Error('expected ready')
+
+    const bySlug = Object.fromEntries(state.entries.map((e) => [e.slug, e]))
+    expect(bySlug.hello).toMatchObject({ pending: false })
+    expect(bySlug['draft-1']).toMatchObject({ pending: true, data: { title: 'Draft One' } })
+  })
+})
