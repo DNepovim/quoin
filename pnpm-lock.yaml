@@ -100,7 +100,11 @@ importers:
         specifier: ^6.0.0
         version: 6.4.3(@types/node@26.0.1)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.0)
 
-  packages/adapter-github: {}
+  packages/adapter-github:
+    dependencies:
+      '@quoin/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/admin:
     dependencies:

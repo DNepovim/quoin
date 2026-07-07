@@ -17,6 +17,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "dependencies": {
+    "@quoin/core": "workspace:*"
+  },
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
