@@ -35,7 +35,7 @@ export function createGitHubAdapter(options: GitHubAdapterOptions): Adapter {
   const { owner, repo, token } = options
   const branch = options.branch ?? 'main'
   const baseUrl = options.baseUrl ?? 'https://api.github.com'
-  const doFetch = options.fetch ?? (globalThis.fetch as unknown as FetchLike)
+  const doFetch = options.fetch ?? ((globalThis as Record<string, unknown>).fetch as FetchLike)
   const repoPath = `/repos/${owner}/${repo}`
 
   async function api(
@@ -133,6 +133,10 @@ export function createGitHubAdapter(options: GitHubAdapterOptions): Adapter {
         'create commit',
       )
 
+      // Fast-forward the branch to the new commit. If this PATCH fails (e.g. a
+      // non-fast-forward 422 from a concurrent push), the commit object above is
+      // left unreferenced (an orphan GitHub GCs later) and we throw — the
+      // repo-visible state is unchanged, but this is not a transactional rollback.
       await json<unknown>(
         await api('PATCH', `${repoPath}/git/refs/heads/${branch}`, {
           body: { sha: newCommit.sha },
