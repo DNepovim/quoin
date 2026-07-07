@@ -1,1 +1,2 @@
-export const version = '0.0.0'
+export { createGitHubAdapter } from './adapter'
+export type { GitHubAdapterOptions, FetchLike, FetchInit, FetchResponse } from './adapter'
