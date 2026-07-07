@@ -74,3 +74,9 @@ export { BlockConfigProvider, useBlockConfigs } from './blocks/BlockConfigContex
 export type { BlockConfigProviderProps } from './blocks/BlockConfigContext'
 export { BlockOptionsSidebar } from './blocks/BlockOptionsSidebar'
 export type { BlockOptionsSidebarProps } from './blocks/BlockOptionsSidebar'
+
+// Create/duplicate items
+export { slugify, uniqueSlug } from './data/slug'
+export { createItem, duplicateItem, itemDocKey } from './data/itemActions'
+export { useCollectionEntries } from './data/useCollectionEntries'
+export type { CollectionEntry, EntriesLoad } from './data/useCollectionEntries'
