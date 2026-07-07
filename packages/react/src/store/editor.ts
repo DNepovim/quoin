@@ -21,10 +21,12 @@ interface Command {
 
 export interface EditorState {
   documents: Record<string, DocState>
+  newKeys: string[]
   history: Command[]
   cursor: number
   fields: Record<string, FieldInput[]>
   open: (key: string, doc: DocState) => void
+  createDoc: (key: string, doc: DocState) => void
   getValue: (key: string, path: string) => unknown
   setValue: (key: string, path: string, value: unknown) => void
   isDirty: (key: string) => boolean
@@ -45,11 +47,18 @@ export type EditorStore = ReturnType<typeof createEditorStore>
 export function createEditorStore() {
   return createStore<EditorState>((set, get) => ({
     documents: {},
+    newKeys: [],
     history: [],
     cursor: -1,
     fields: {},
 
     open: (key, doc) => set((s) => ({ documents: { ...s.documents, [key]: doc } })),
+
+    createDoc: (key, doc) =>
+      set((s) => ({
+        documents: { ...s.documents, [key]: doc },
+        newKeys: s.newKeys.includes(key) ? s.newKeys : [...s.newKeys, key],
+      })),
 
     getValue: (key, path) => {
       const doc = get().documents[key]
@@ -70,8 +79,11 @@ export function createEditorStore() {
     },
 
     isDirty: (key) => {
-      const doc = get().documents[key]
-      return doc ? JSON.stringify(doc.data) !== JSON.stringify(doc.baseData) : false
+      const s = get()
+      const doc = s.documents[key]
+      if (!doc) return false
+      if (s.newKeys.includes(key)) return true
+      return JSON.stringify(doc.data) !== JSON.stringify(doc.baseData)
     },
 
     pendingKeys: () => {
@@ -83,6 +95,11 @@ export function createEditorStore() {
       set((s) => {
         const doc = s.documents[key]
         if (!doc) return s
+        if (s.newKeys.includes(key)) {
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          const { [key]: _removed, ...rest } = s.documents
+          return { documents: rest, newKeys: s.newKeys.filter((k) => k !== key) }
+        }
         return { documents: { ...s.documents, [key]: { ...doc, data: doc.baseData } } }
       }),
 
@@ -93,7 +110,7 @@ export function createEditorStore() {
           const doc = documents[key]
           if (doc) documents[key] = { ...doc, baseData: doc.data }
         }
-        return { documents }
+        return { documents, newKeys: s.newKeys.filter((k) => !keys.includes(k)) }
       }),
 
     undo: () => {

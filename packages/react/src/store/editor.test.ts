@@ -96,3 +96,40 @@ describe('markCommitted', () => {
     expect(() => store.getState().markCommitted(['nope'])).not.toThrow()
   })
 })
+
+describe('createDoc / new-item tracking', () => {
+  it('marks a newly created (empty) doc as dirty and pending', () => {
+    const store = createEditorStore()
+    store.getState().createDoc('posts/untitled', {
+      collection: 'posts',
+      slug: 'untitled',
+      data: {},
+      baseData: {},
+    })
+    expect(store.getState().isDirty('posts/untitled')).toBe(true)
+    expect(store.getState().pendingKeys()).toContain('posts/untitled')
+  })
+
+  it('discard removes a new doc entirely', () => {
+    const store = createEditorStore()
+    store
+      .getState()
+      .createDoc('posts/x', { collection: 'posts', slug: 'x', data: {}, baseData: {} })
+    store.getState().discard('posts/x')
+    expect(store.getState().pendingKeys()).not.toContain('posts/x')
+    expect(store.getState().getValue('posts/x', 'title')).toBeUndefined()
+  })
+
+  it('markCommitted clears the new flag (doc stays, no longer dirty)', () => {
+    const store = createEditorStore()
+    store.getState().createDoc('posts/x', {
+      collection: 'posts',
+      slug: 'x',
+      data: { title: 'Hi' },
+      baseData: {},
+    })
+    store.getState().markCommitted(['posts/x'])
+    expect(store.getState().isDirty('posts/x')).toBe(false)
+    expect(store.getState().getValue('posts/x', 'title')).toBe('Hi')
+  })
+})
