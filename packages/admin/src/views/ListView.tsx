@@ -1,6 +1,9 @@
 import type { CollectionDef } from '@quoin/core'
 import type { KeyboardEvent, ReactNode } from 'react'
-import { useCollectionItems } from '../data/useCollectionItems'
+import { createItem, duplicateItem } from '../data/itemActions'
+import { uniqueSlug } from '../data/slug'
+import { useCollectionEntries } from '../data/useCollectionEntries'
+import { useEditorStore } from '../store/AdminStoreContext'
 
 function columnsFor(def: CollectionDef): string[] {
   if (def.type === 'multiple' && def.list?.columns) return def.list.columns
@@ -22,12 +25,28 @@ export interface ListViewProps {
 }
 
 export function ListView({ collection, def, onOpenItem }: ListViewProps): ReactNode {
-  const load = useCollectionItems(collection, def)
+  const store = useEditorStore()
+  const load = useCollectionEntries(collection, def)
   const columns = columnsFor(def)
+  const entries = load.status === 'ready' ? load.entries : []
+  const takenSlugs = entries.map((e) => e.slug)
+
+  const onNew = () => {
+    const slug = uniqueSlug('untitled', takenSlugs)
+    createItem(store, collection, def, slug)
+    onOpenItem?.(collection, slug)
+  }
 
   return (
     <section data-view="list" data-collection={collection}>
       <h1>{def.label}</h1>
+      <button
+        type="button"
+        className="border-border bg-card mb-3 border px-3 py-1 font-mono text-sm"
+        onClick={onNew}
+      >
+        New {def.label}
+      </button>
       {load.status === 'loading' ? <p data-loading>Loading…</p> : null}
       {load.status === 'error' ? (
         <p role="alert" className="text-destructive">
@@ -43,26 +62,28 @@ export function ListView({ collection, def, onOpenItem }: ListViewProps): ReactN
                   {def.fields[c]?.label ?? c}
                 </th>
               ))}
+              <th className="border-border border-b px-3 py-1" />
             </tr>
           </thead>
           <tbody>
-            {load.items.length === 0 ? (
+            {entries.length === 0 ? (
               <tr>
                 <td
                   data-empty
-                  colSpan={columns.length || 1}
+                  colSpan={columns.length + 1}
                   className="bg-muted px-3 py-1 text-center"
                 >
                   No items yet.
                 </td>
               </tr>
             ) : (
-              load.items.map((item) => {
-                const open = () => onOpenItem?.(collection, item.slug)
+              entries.map((entry) => {
+                const open = () => onOpenItem?.(collection, entry.slug)
                 return (
                   <tr
-                    key={item.slug}
-                    data-item={item.slug}
+                    key={entry.slug}
+                    data-item={entry.slug}
+                    data-pending={entry.pending ? '' : undefined}
                     role="button"
                     tabIndex={0}
                     className="bg-card cursor-pointer"
@@ -73,9 +94,25 @@ export function ListView({ collection, def, onOpenItem }: ListViewProps): ReactN
                   >
                     {columns.map((c) => (
                       <td key={c} className="border-border border-b px-3 py-1">
-                        {formatCell(item.data[c])}
+                        {formatCell(entry.data[c])}
+                        {c === columns[0] && entry.pending ? ' •' : ''}
                       </td>
                     ))}
+                    <td className="border-border border-b px-3 py-1">
+                      <button
+                        type="button"
+                        aria-label="Duplicate"
+                        className="border-border bg-card border px-2 py-0.5 font-mono text-xs"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          const slug = uniqueSlug(`${entry.slug}-copy`, takenSlugs)
+                          duplicateItem(store, collection, def, slug, entry.data)
+                          onOpenItem?.(collection, slug)
+                        }}
+                      >
+                        Duplicate
+                      </button>
+                    </td>
                   </tr>
                 )
               })
