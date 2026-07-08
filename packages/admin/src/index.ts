@@ -77,6 +77,6 @@ export type { BlockOptionsSidebarProps } from './blocks/BlockOptionsSidebar'
 
 // Create/duplicate items
 export { slugify, uniqueSlug } from './data/slug'
-export { createItem, duplicateItem, itemDocKey } from './data/itemActions'
+export { createItem, duplicateItem, itemDocKey, deleteItem, docStateKey } from './data/itemActions'
 export { useCollectionEntries } from './data/useCollectionEntries'
 export type { CollectionEntry, EntriesLoad } from './data/useCollectionEntries'
