@@ -46,7 +46,34 @@ describe('useCollectionEntries', () => {
     if (state.status !== 'ready') throw new Error('expected ready')
 
     const bySlug = Object.fromEntries(state.entries.map((e) => [e.slug, e]))
-    expect(bySlug.hello).toMatchObject({ pending: false })
-    expect(bySlug['draft-1']).toMatchObject({ pending: true, data: { title: 'Draft One' } })
+    expect(bySlug.hello).toMatchObject({ pending: false, deleted: false })
+    expect(bySlug['draft-1']).toMatchObject({
+      pending: true,
+      deleted: false,
+      data: { title: 'Draft One' },
+    })
+  })
+
+  it('marks a staged deletion without losing the adapter data', async () => {
+    const adapter = createMemoryAdapter({
+      'content/posts/hello.json': JSON.stringify({ title: 'Hello' }),
+    })
+    const store = createEditorStore()
+    store.getState().open('posts/hello', {
+      collection: 'posts',
+      slug: 'hello',
+      data: {},
+      baseData: {},
+    })
+    store.getState().markDeleted('posts/hello')
+
+    const { result } = renderHook(() => useCollectionEntries('posts', posts), {
+      wrapper: wrapper(adapter, store),
+    })
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    const state = result.current
+    if (state.status !== 'ready') throw new Error('expected ready')
+    const hello = state.entries.find((e) => e.slug === 'hello')
+    expect(hello).toMatchObject({ deleted: true, data: { title: 'Hello' } })
   })
 })
