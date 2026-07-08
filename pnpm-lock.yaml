@@ -65,6 +65,9 @@ importers:
 
   apps/demo:
     dependencies:
+      '@quoin/adapter-github':
+        specifier: workspace:*
+        version: link:../../packages/adapter-github
       '@quoin/admin':
         specifier: workspace:*
         version: link:../../packages/admin

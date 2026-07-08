@@ -2,9 +2,17 @@ import { AdminApp } from '@quoin/admin'
 import { defineBlockConfig } from '@quoin/core'
 import type { BlockConfig } from '@quoin/core'
 import type { BlockRegistry } from '@quoin/react'
+import { useMemo, useState } from 'react'
 import { Feature } from './blocks/Feature'
 import { Hero } from './blocks/Hero'
-import { createLocalStorageAdapter } from './localStorageAdapter'
+import { ConnectPanel } from './ConnectPanel'
+import {
+  clearConnection,
+  loadConnection,
+  resolveAdapter,
+  saveConnection,
+  type GitHubConnection,
+} from './githubConnection'
 import { config } from './quoin.config'
 
 const registry: BlockRegistry = { hero: Hero, feature: Feature }
@@ -29,7 +37,7 @@ const blockConfigs: Record<string, BlockConfig> = {
   }),
 }
 
-const adapter = createLocalStorageAdapter({
+const seed: Record<string, string> = {
   'content/home.json': `${JSON.stringify(
     {
       title: 'Welcome to Quoin',
@@ -69,16 +77,37 @@ const adapter = createLocalStorageAdapter({
     null,
     2,
   )}\n`,
-})
+}
 
 export function App() {
+  const [connection, setConnection] = useState<GitHubConnection | null>(() => loadConnection())
+  const adapter = useMemo(() => resolveAdapter(connection, seed), [connection])
+  // Remount the admin (fresh working set) when the backend changes.
+  const adminKey = connection
+    ? `${connection.owner}/${connection.repo}@${connection.branch}`
+    : 'local'
+
   return (
-    <AdminApp
-      config={config}
-      adapter={adapter}
-      blocks={registry}
-      blockConfigs={blockConfigs}
-      canvasStyles={['/site.css']}
-    />
+    <>
+      <ConnectPanel
+        connection={connection}
+        onConnect={(c) => {
+          saveConnection(c)
+          setConnection(c)
+        }}
+        onDisconnect={() => {
+          clearConnection()
+          setConnection(null)
+        }}
+      />
+      <AdminApp
+        key={adminKey}
+        config={config}
+        adapter={adapter}
+        blocks={registry}
+        blockConfigs={blockConfigs}
+        canvasStyles={['/site.css']}
+      />
+    </>
   )
 }

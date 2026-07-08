@@ -11,6 +11,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@quoin/adapter-github": "workspace:*",
     "@quoin/admin": "workspace:*",
     "@quoin/core": "workspace:*",
     "@quoin/react": "workspace:*",
