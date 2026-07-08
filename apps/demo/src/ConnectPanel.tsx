@@ -24,7 +24,7 @@ const button: React.CSSProperties = {
   cursor: 'pointer',
 }
 
-export interface ConnectPanelProps {
+interface ConnectPanelProps {
   connection: GitHubConnection | null
   onConnect: (connection: GitHubConnection) => void
   onDisconnect: () => void
