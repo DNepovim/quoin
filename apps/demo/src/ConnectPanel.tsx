@@ -54,21 +54,23 @@ export function ConnectPanel({ connection, onConnect, onDisconnect }: ConnectPan
     )
   }
 
-  const canConnect = owner.trim() && repo.trim() && token.trim()
+  const canConnect = Boolean(owner.trim() && repo.trim() && token.trim())
+  const handleConnect = () => {
+    if (!canConnect) return
+    onConnect({
+      owner: owner.trim(),
+      repo: repo.trim(),
+      branch: branch.trim() || 'main',
+      token: token.trim(),
+    })
+  }
   return (
     <form
       style={bar}
       data-connect-panel
       onSubmit={(e) => {
         e.preventDefault()
-        if (canConnect) {
-          onConnect({
-            owner: owner.trim(),
-            repo: repo.trim(),
-            branch: branch.trim() || 'main',
-            token: token.trim(),
-          })
-        }
+        handleConnect()
       }}
     >
       <span>○ Local (localStorage) — connect a GitHub repo to publish for real:</span>
@@ -101,7 +103,7 @@ export function ConnectPanel({ connection, onConnect, onDisconnect }: ConnectPan
         value={token}
         onChange={(e) => setToken(e.target.value)}
       />
-      <button type="submit" style={button} disabled={!canConnect}>
+      <button type="button" style={button} disabled={!canConnect} onClick={handleConnect}>
         Connect
       </button>
     </form>
