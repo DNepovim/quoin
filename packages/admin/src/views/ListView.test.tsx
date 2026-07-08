@@ -94,4 +94,41 @@ describe('ListView', () => {
     renderList(pending)
     expect(screen.getByRole('button', { name: /new blog/i })).toBeDisabled()
   })
+
+  it('stages a deletion and marks the row', async () => {
+    const adapter = createMemoryAdapter({
+      'content/posts/hello.json': JSON.stringify({ title: 'Hello' }),
+    })
+    const { container } = renderList(adapter)
+    await screen.findByText('Hello')
+    fireEvent.click(
+      within(container.querySelector('[data-item="hello"]')!).getByRole('button', {
+        name: /^delete$/i,
+      }),
+    )
+    await waitFor(() =>
+      expect(
+        container.querySelector('[data-item="hello"][data-pending-delete]'),
+      ).toBeInTheDocument(),
+    )
+  })
+
+  it('undoes a staged deletion', async () => {
+    const adapter = createMemoryAdapter({
+      'content/posts/hello.json': JSON.stringify({ title: 'Hello' }),
+    })
+    const { container } = renderList(adapter)
+    await screen.findByText('Hello')
+    const row = () => container.querySelector('[data-item="hello"]') as HTMLElement
+    fireEvent.click(within(row()).getByRole('button', { name: /^delete$/i }))
+    await waitFor(() =>
+      expect(within(row()).getByRole('button', { name: /undo/i })).toBeInTheDocument(),
+    )
+    fireEvent.click(within(row()).getByRole('button', { name: /undo/i }))
+    await waitFor(() =>
+      expect(
+        container.querySelector('[data-item="hello"][data-pending-delete]'),
+      ).not.toBeInTheDocument(),
+    )
+  })
 })

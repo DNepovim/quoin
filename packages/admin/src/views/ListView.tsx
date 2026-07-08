@@ -1,8 +1,9 @@
 import type { CollectionDef } from '@quoin/core'
 import type { KeyboardEvent, ReactNode } from 'react'
-import { createItem, duplicateItem } from '../data/itemActions'
+import { createItem, deleteItem, duplicateItem, itemDocKey } from '../data/itemActions'
 import { uniqueSlug } from '../data/slug'
 import { useCollectionEntries } from '../data/useCollectionEntries'
+import { cn } from '../lib/cn'
 import { useEditorStore } from '../store/AdminStoreContext'
 
 function columnsFor(def: CollectionDef): string[] {
@@ -85,9 +86,13 @@ export function ListView({ collection, def, onOpenItem }: ListViewProps): ReactN
                     key={entry.slug}
                     data-item={entry.slug}
                     data-pending={entry.pending ? '' : undefined}
+                    data-pending-delete={entry.deleted ? '' : undefined}
                     role="button"
                     tabIndex={0}
-                    className="bg-card cursor-pointer"
+                    className={cn(
+                      'bg-card cursor-pointer',
+                      entry.deleted && 'line-through opacity-60',
+                    )}
                     onClick={open}
                     onKeyDown={(e: KeyboardEvent<HTMLTableRowElement>) => {
                       if (e.key === 'Enter') open()
@@ -96,7 +101,7 @@ export function ListView({ collection, def, onOpenItem }: ListViewProps): ReactN
                     {columns.map((c) => (
                       <td key={c} className="border-border border-b px-3 py-1">
                         {formatCell(entry.data[c])}
-                        {c === columns[0] && entry.pending ? ' •' : ''}
+                        {c === columns[0] && entry.pending && !entry.deleted ? ' •' : ''}
                       </td>
                     ))}
                     <td className="border-border border-b px-3 py-1">
@@ -113,6 +118,31 @@ export function ListView({ collection, def, onOpenItem }: ListViewProps): ReactN
                       >
                         Duplicate
                       </button>
+                      {entry.deleted ? (
+                        <button
+                          type="button"
+                          aria-label="Undo delete"
+                          className="border-border bg-card ml-1 border px-2 py-0.5 font-mono text-xs"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            store.getState().discard(itemDocKey(collection, entry.slug))
+                          }}
+                        >
+                          Undo
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label="Delete"
+                          className="border-border bg-card ml-1 border px-2 py-0.5 font-mono text-xs"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            deleteItem(store, collection, entry.slug)
+                          }}
+                        >
+                          Delete
+                        </button>
+                      )}
                     </td>
                   </tr>
                 )
