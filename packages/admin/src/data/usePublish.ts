@@ -4,6 +4,7 @@ import { useStore } from 'zustand'
 import { useEditorStore } from '../store/AdminStoreContext'
 import { useAdapter } from './AdapterContext'
 import { buildChangeset } from './buildChangeset'
+import { docStateKey } from './itemActions'
 import { validatePending, type InvalidDocument } from './validatePending'
 
 export type PublishStatus = 'idle' | 'publishing' | 'error' | 'blocked'
@@ -28,8 +29,10 @@ export function usePublish(config: QuoinConfig): PublishApi {
     const keys = state.pendingKeys()
     if (keys.length === 0) return
     const docStates = keys.map((k) => state.documents[k]).filter((d) => d !== undefined)
+    const deletedKeys = state.deletedKeys
+    const live = docStates.filter((d) => !deletedKeys.includes(docStateKey(d)))
 
-    const problems = validatePending(config, docStates)
+    const problems = validatePending(config, live)
     if (problems.length > 0) {
       setInvalid(problems)
       setStatus('blocked')
@@ -39,7 +42,7 @@ export function usePublish(config: QuoinConfig): PublishApi {
     setInvalid([])
     setStatus('publishing')
     try {
-      await adapter.commit(buildChangeset(config, docStates))
+      await adapter.commit(buildChangeset(config, docStates, deletedKeys))
       store.getState().markCommitted(keys)
       setStatus('idle')
     } catch {

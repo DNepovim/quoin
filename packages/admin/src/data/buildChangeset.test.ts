@@ -39,4 +39,16 @@ describe('buildChangeset', () => {
     const docs: DocState[] = [{ collection: 'ghost', data: {}, baseData: {} }]
     expect(buildChangeset(config, docs).changes).toHaveLength(0)
   })
+
+  it('emits a delete op for deleted keys', () => {
+    const docs: DocState[] = [
+      { collection: 'posts', slug: 'gone', data: {}, baseData: {} },
+      { collection: 'posts', slug: 'kept', data: { title: 'Kept' }, baseData: {} },
+    ]
+    const cs = buildChangeset(config, docs, ['posts/gone'])
+    expect(cs.changes).toContainEqual({ op: 'delete', path: 'content/posts/gone.json' })
+    expect(cs.changes).toContainEqual(
+      expect.objectContaining({ op: 'write', path: 'content/posts/kept.json' }),
+    )
+  })
 })

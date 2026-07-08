@@ -1,5 +1,5 @@
 import { createMemoryAdapter, defineConfig, parseDocument } from '@quoin/core'
-import type { Adapter } from '@quoin/core'
+import type { Adapter, Changeset } from '@quoin/core'
 import { createEditorStore } from '@quoin/react'
 import type { EditorStore } from '@quoin/react'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -14,6 +14,17 @@ const config = defineConfig({
     home: {
       type: 'single',
       label: 'Home',
+      fields: { title: { type: 'text', required: true } },
+    },
+  },
+})
+
+const postsConfig = defineConfig({
+  collections: {
+    posts: {
+      type: 'multiple',
+      label: 'Posts',
+      slug: { from: 'title' },
       fields: { title: { type: 'text', required: true } },
     },
   },
@@ -83,5 +94,30 @@ describe('usePublish', () => {
     })
     expect(result.current.pendingCount).toBe(0)
     expect(store.getState().getValue('home', 'title')).toBe('a')
+  })
+
+  it('publishes a staged deletion as a delete op', async () => {
+    const adapter = createMemoryAdapter({ 'content/posts/gone.json': '{"title":"Gone"}' })
+    const store = createEditorStore()
+    store
+      .getState()
+      .open('posts/gone', { collection: 'posts', slug: 'gone', data: {}, baseData: {} })
+    store.getState().markDeleted('posts/gone')
+
+    const commits: Changeset[] = []
+    const spy: Adapter = {
+      list: adapter.list,
+      read: adapter.read,
+      commit: (cs) => {
+        commits.push(cs)
+        return adapter.commit(cs)
+      },
+    }
+    const { result } = renderHook(() => usePublish(postsConfig), { wrapper: wrapper(spy, store) })
+    await act(async () => {
+      await result.current.publish()
+    })
+    await waitFor(() => expect(result.current.pendingCount).toBe(0))
+    expect(commits[0]?.changes).toContainEqual({ op: 'delete', path: 'content/posts/gone.json' })
   })
 })
