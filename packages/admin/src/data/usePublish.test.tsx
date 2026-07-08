@@ -96,6 +96,42 @@ describe('usePublish', () => {
     expect(store.getState().getValue('home', 'title')).toBe('a')
   })
 
+  it('create-then-delete same item produces no op and clears pending', async () => {
+    const adapter = createMemoryAdapter()
+    const store = createEditorStore()
+    // create a brand-new item (newKeys)
+    store.getState().createDoc('posts/brand-new', {
+      collection: 'posts',
+      slug: 'brand-new',
+      data: { title: 'Brand New' },
+      baseData: {},
+    })
+    // immediately delete it before publishing
+    store.getState().markDeleted('posts/brand-new')
+
+    const commits: Changeset[] = []
+    const spy: Adapter = {
+      list: adapter.list,
+      read: adapter.read,
+      commit: (cs) => {
+        commits.push(cs)
+        return adapter.commit(cs)
+      },
+    }
+
+    const { result } = renderHook(() => usePublish(postsConfig), { wrapper: wrapper(spy, store) })
+    expect(result.current.pendingCount).toBe(1)
+
+    await act(async () => {
+      await result.current.publish()
+    })
+
+    await waitFor(() => expect(result.current.pendingCount).toBe(0))
+    // Either no commit was made, or the committed changeset has no changes for brand-new
+    const allChanges = commits.flatMap((c) => c.changes)
+    expect(allChanges.some((ch) => ch.path.includes('brand-new'))).toBe(false)
+  })
+
   it('publishes a staged deletion as a delete op', async () => {
     const adapter = createMemoryAdapter({ 'content/posts/gone.json': '{"title":"Gone"}' })
     const store = createEditorStore()

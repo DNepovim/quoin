@@ -19,21 +19,28 @@ export type EntriesLoad =
 export function useCollectionEntries(name: string, def: CollectionDef): EntriesLoad {
   const store = useEditorStore()
   const load = useCollectionItems(name, def)
-  // A primitive-ish key of this collection's pending doc slugs, so the selector is stable.
+  // A primitive-ish key of this collection's pending doc slugs AND deleted keys,
+  // so the selector changes whenever either set changes (including marking an
+  // already-pending item as deleted).
   const prefix = `${name}/`
-  const pendingKey = useStore(store, (s) =>
-    s
+  const pendingKey = useStore(store, (s) => {
+    const pend = s
       .pendingKeys()
       .filter((k) => k.startsWith(prefix))
       .sort()
-      .join(','),
-  )
+      .join(',')
+    const del = s.deletedKeys
+      .filter((k) => k.startsWith(prefix))
+      .sort()
+      .join(',')
+    return `${pend}|${del}`
+  })
 
   if (load.status !== 'ready') return load
 
   const state = store.getState()
   const deletedKeys = state.deletedKeys
-  const pendingSlugs = pendingKey ? pendingKey.split(',') : []
+  const pendingSlugs = pendingKey.split('|')[0]!.split(',').filter(Boolean)
   const bySlug = new Map<string, CollectionEntry>()
   for (const item of load.items) {
     bySlug.set(item.slug, { ...item, pending: false, deleted: false })

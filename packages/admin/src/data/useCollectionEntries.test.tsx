@@ -3,7 +3,7 @@ import { createMemoryAdapter } from '@quoin/core'
 import type { Adapter, CollectionDef } from '@quoin/core'
 import { createEditorStore } from '@quoin/react'
 import type { EditorStore } from '@quoin/react'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { AdminStoreProvider } from '../store/AdminStoreContext'
@@ -51,6 +51,46 @@ describe('useCollectionEntries', () => {
       pending: true,
       deleted: false,
       data: { title: 'Draft One' },
+    })
+  })
+
+  it('reactively shows deleted: true when an already-pending row is marked deleted', async () => {
+    const adapter = createMemoryAdapter({
+      'content/posts/hello.json': JSON.stringify({ title: 'Hello' }),
+    })
+    const store = createEditorStore()
+    // open and make dirty (pending from edit)
+    store.getState().open('posts/hello', {
+      collection: 'posts',
+      slug: 'hello',
+      data: { title: 'Hello' },
+      baseData: { title: 'Hello' },
+    })
+    store.getState().setValue('posts/hello', 'title', 'Hello Edited')
+
+    const { result } = renderHook(() => useCollectionEntries('posts', posts), {
+      wrapper: wrapper(adapter, store),
+    })
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+
+    // confirm it is pending but not deleted yet
+    {
+      const state = result.current
+      if (state.status !== 'ready') throw new Error('expected ready')
+      const hello = state.entries.find((e) => e.slug === 'hello')
+      expect(hello).toMatchObject({ pending: true, deleted: false })
+    }
+
+    // now mark deleted — hook must re-render and expose deleted: true
+    act(() => {
+      store.getState().markDeleted('posts/hello')
+    })
+
+    await waitFor(() => {
+      const state = result.current
+      if (state.status !== 'ready') throw new Error('expected ready')
+      const hello = state.entries.find((e) => e.slug === 'hello')
+      expect(hello).toMatchObject({ deleted: true })
     })
   })
 
