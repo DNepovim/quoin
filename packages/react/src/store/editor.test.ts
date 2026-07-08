@@ -133,3 +133,42 @@ describe('createDoc / new-item tracking', () => {
     expect(store.getState().getValue('posts/x', 'title')).toBe('Hi')
   })
 })
+
+describe('markDeleted / deletion tracking', () => {
+  function opened() {
+    const store = createEditorStore()
+    store.getState().open('posts/hello', {
+      collection: 'posts',
+      slug: 'hello',
+      data: { title: 'Hello' },
+      baseData: { title: 'Hello' },
+    })
+    return store
+  }
+
+  it('a deleted doc is dirty and pending', () => {
+    const store = opened()
+    store.getState().markDeleted('posts/hello')
+    expect(store.getState().isDirty('posts/hello')).toBe(true)
+    expect(store.getState().pendingKeys()).toContain('posts/hello')
+    expect(store.getState().deletedKeys).toEqual(['posts/hello'])
+  })
+
+  it('discard un-stages a deletion (removes the doc + flag)', () => {
+    const store = opened()
+    store.getState().markDeleted('posts/hello')
+    store.getState().discard('posts/hello')
+    expect(store.getState().pendingKeys()).not.toContain('posts/hello')
+    expect(store.getState().deletedKeys).toEqual([])
+    expect(store.getState().documents['posts/hello']).toBeUndefined()
+  })
+
+  it('markCommitted removes a deleted doc from the store', () => {
+    const store = opened()
+    store.getState().markDeleted('posts/hello')
+    store.getState().markCommitted(['posts/hello'])
+    expect(store.getState().documents['posts/hello']).toBeUndefined()
+    expect(store.getState().deletedKeys).toEqual([])
+    expect(store.getState().pendingKeys()).not.toContain('posts/hello')
+  })
+})

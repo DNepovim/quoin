@@ -22,11 +22,13 @@ interface Command {
 export interface EditorState {
   documents: Record<string, DocState>
   newKeys: string[]
+  deletedKeys: string[]
   history: Command[]
   cursor: number
   fields: Record<string, FieldInput[]>
   open: (key: string, doc: DocState) => void
   createDoc: (key: string, doc: DocState) => void
+  markDeleted: (key: string) => void
   getValue: (key: string, path: string) => unknown
   setValue: (key: string, path: string, value: unknown) => void
   isDirty: (key: string) => boolean
@@ -48,6 +50,7 @@ export function createEditorStore() {
   return createStore<EditorState>((set, get) => ({
     documents: {},
     newKeys: [],
+    deletedKeys: [],
     history: [],
     cursor: -1,
     fields: {},
@@ -58,6 +61,11 @@ export function createEditorStore() {
       set((s) => ({
         documents: { ...s.documents, [key]: doc },
         newKeys: s.newKeys.includes(key) ? s.newKeys : [...s.newKeys, key],
+      })),
+
+    markDeleted: (key) =>
+      set((s) => ({
+        deletedKeys: s.deletedKeys.includes(key) ? s.deletedKeys : [...s.deletedKeys, key],
       })),
 
     getValue: (key, path) => {
@@ -82,7 +90,7 @@ export function createEditorStore() {
       const s = get()
       const doc = s.documents[key]
       if (!doc) return false
-      if (s.newKeys.includes(key)) return true
+      if (s.newKeys.includes(key) || s.deletedKeys.includes(key)) return true
       return JSON.stringify(doc.data) !== JSON.stringify(doc.baseData)
     },
 
@@ -95,10 +103,14 @@ export function createEditorStore() {
       set((s) => {
         const doc = s.documents[key]
         if (!doc) return s
-        if (s.newKeys.includes(key)) {
+        if (s.newKeys.includes(key) || s.deletedKeys.includes(key)) {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { [key]: _removed, ...rest } = s.documents
-          return { documents: rest, newKeys: s.newKeys.filter((k) => k !== key) }
+          return {
+            documents: rest,
+            newKeys: s.newKeys.filter((k) => k !== key),
+            deletedKeys: s.deletedKeys.filter((k) => k !== key),
+          }
         }
         return { documents: { ...s.documents, [key]: { ...doc, data: doc.baseData } } }
       }),
@@ -107,10 +119,18 @@ export function createEditorStore() {
       set((s) => {
         const documents = { ...s.documents }
         for (const key of keys) {
-          const doc = documents[key]
-          if (doc) documents[key] = { ...doc, baseData: doc.data }
+          if (s.deletedKeys.includes(key)) {
+            delete documents[key]
+          } else {
+            const doc = documents[key]
+            if (doc) documents[key] = { ...doc, baseData: doc.data }
+          }
         }
-        return { documents, newKeys: s.newKeys.filter((k) => !keys.includes(k)) }
+        return {
+          documents,
+          newKeys: s.newKeys.filter((k) => !keys.includes(k)),
+          deletedKeys: s.deletedKeys.filter((k) => !keys.includes(k)),
+        }
       }),
 
     undo: () => {
