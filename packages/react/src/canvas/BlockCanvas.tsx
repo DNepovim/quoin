@@ -16,6 +16,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import * as Popover from '@radix-ui/react-popover'
+import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { ConfigIcon } from '../icons/ConfigIcon'
 import type { EditorStore } from '../store/editor'
@@ -71,6 +72,8 @@ const DESTRUCTIVE = '#ff0000'
 const MONO = "'Noto Sans Mono', ui-monospace, monospace"
 /** Lifts the controls off the page they sit on top of, without softening the square chrome. */
 const CONTROL_SHADOW = '0 1px 2px rgba(0, 0, 0, 0.12)'
+/** Matches the frame's resize timing so the canvas moves at one speed. */
+const REORDER_TRANSITION = { duration: 0.2, ease: 'easeInOut' } as const
 const MENU_SHADOW = '0 2px 8px rgba(0, 0, 0, 0.15)'
 
 /** Full-height rail: move toolbar pinned to the top, destructive actions to the bottom. */
@@ -260,6 +263,7 @@ function InsertControl({ at, placement, label, types, onPick }: InsertControlPro
 function SortableBlock(props: SortableBlockProps) {
   const sortable = useSortable({ id: props.instance.id })
   const rowRef = useRef<HTMLElement | null>(null)
+  const reduceMotion = useReducedMotion()
   const { selected } = props
 
   // Selection is the single route to a block — clicking it on the canvas, or
@@ -299,11 +303,19 @@ function SortableBlock(props: SortableBlockProps) {
   const isFirst = props.index === 0
   const isLast = props.index === props.total - 1
   return (
-    <div
+    <motion.div
       ref={(node) => {
         sortable.setNodeRef(node)
         rowRef.current = node
       }}
+      /*
+       * While a drag is in progress dnd-kit owns the transform and animates the
+       * displaced rows itself, so layout projection is switched off to stop the
+       * two fighting over the same property. Outside a drag it is on, which is
+       * what animates a reorder driven by the move up/down buttons.
+       */
+      layout={!sortable.isSorting && !reduceMotion}
+      transition={REORDER_TRANSITION}
       style={style}
       data-quoin-block={props.instance.id}
       data-testid={`block-${props.instance.id}`}
@@ -378,7 +390,7 @@ function SortableBlock(props: SortableBlockProps) {
           </>
         )}
       </div>
-    </div>
+    </motion.div>
   )
 }
 
