@@ -1,5 +1,6 @@
 import {
   Code,
+  CopySimple,
   ImageSquare,
   ListBullets,
   ListNumbers,
@@ -8,13 +9,23 @@ import {
   Quotes,
   TextHThree,
   TextHTwo,
+  Trash,
 } from '@phosphor-icons/react'
 import type { Editor, Range } from '@tiptap/core'
 import type { ReactNode } from 'react'
+import { deleteTopLevelNode, duplicateTopLevelNode } from './nodeOps'
+
+export type CommandGroup = 'turnInto' | 'insert' | 'action'
 
 export interface RichtextCommand {
   id: string
   title: string
+  /**
+   * `turnInto` converts the current node, `insert` adds a new one, `action`
+   * operates on the node as a whole. The node menu shows the first and last;
+   * the slash menu shows the first two.
+   */
+  group: CommandGroup
   /** Extra terms that should find this command, e.g. `h2` for Heading 2. */
   aliases: string[]
   icon: ReactNode
@@ -40,6 +51,7 @@ function at(editor: Editor, range?: Range) {
 export const RICHTEXT_COMMANDS: RichtextCommand[] = [
   {
     id: 'paragraph',
+    group: 'turnInto',
     title: 'Text',
     aliases: ['paragraph', 'p', 'body', 'plain'],
     icon: <Paragraph size={ICON} />,
@@ -47,6 +59,7 @@ export const RICHTEXT_COMMANDS: RichtextCommand[] = [
   },
   {
     id: 'heading2',
+    group: 'turnInto',
     title: 'Heading 2',
     aliases: ['h2', 'heading', 'title', 'subtitle'],
     icon: <TextHTwo size={ICON} />,
@@ -54,6 +67,7 @@ export const RICHTEXT_COMMANDS: RichtextCommand[] = [
   },
   {
     id: 'heading3',
+    group: 'turnInto',
     title: 'Heading 3',
     aliases: ['h3', 'heading', 'subheading'],
     icon: <TextHThree size={ICON} />,
@@ -61,6 +75,7 @@ export const RICHTEXT_COMMANDS: RichtextCommand[] = [
   },
   {
     id: 'bulletList',
+    group: 'turnInto',
     title: 'Bullet list',
     aliases: ['ul', 'unordered', 'bullets', 'list'],
     icon: <ListBullets size={ICON} />,
@@ -68,6 +83,7 @@ export const RICHTEXT_COMMANDS: RichtextCommand[] = [
   },
   {
     id: 'orderedList',
+    group: 'turnInto',
     title: 'Numbered list',
     aliases: ['ol', 'ordered', 'numbers', 'list'],
     icon: <ListNumbers size={ICON} />,
@@ -75,6 +91,7 @@ export const RICHTEXT_COMMANDS: RichtextCommand[] = [
   },
   {
     id: 'blockquote',
+    group: 'turnInto',
     title: 'Quote',
     aliases: ['blockquote', 'citation'],
     icon: <Quotes size={ICON} />,
@@ -82,6 +99,7 @@ export const RICHTEXT_COMMANDS: RichtextCommand[] = [
   },
   {
     id: 'codeBlock',
+    group: 'turnInto',
     title: 'Code block',
     aliases: ['code', 'pre', 'snippet'],
     icon: <Code size={ICON} />,
@@ -89,6 +107,7 @@ export const RICHTEXT_COMMANDS: RichtextCommand[] = [
   },
   {
     id: 'divider',
+    group: 'insert',
     title: 'Divider',
     aliases: ['hr', 'rule', 'separator', 'line'],
     icon: <Minus size={ICON} />,
@@ -96,6 +115,7 @@ export const RICHTEXT_COMMANDS: RichtextCommand[] = [
   },
   {
     id: 'image',
+    group: 'insert',
     title: 'Image',
     aliases: ['img', 'picture', 'photo'],
     icon: <ImageSquare size={ICON} />,
@@ -103,6 +123,40 @@ export const RICHTEXT_COMMANDS: RichtextCommand[] = [
     // better than the command being absent from a menu that claims to list what
     // the editor can do.
     run: (editor, range) => at(editor, range).setImage({ src: '' }).run(),
+  },
+]
+
+/** The conversions the node menu offers under "Turn into". */
+export const TURN_INTO_COMMANDS = RICHTEXT_COMMANDS.filter((c) => c.group === 'turnInto')
+
+/**
+ * Whole-node operations. Kept out of the slash menu, which inserts and converts
+ * rather than acting on what is already there.
+ */
+export const NODE_ACTIONS: RichtextCommand[] = [
+  {
+    id: 'duplicate',
+    group: 'action',
+    title: 'Duplicate',
+    aliases: ['copy', 'clone'],
+    icon: <CopySimple size={ICON} />,
+    run: (editor) => {
+      const tr = duplicateTopLevelNode(editor.state)
+      if (tr) editor.view.dispatch(tr)
+      editor.commands.focus()
+    },
+  },
+  {
+    id: 'delete',
+    group: 'action',
+    title: 'Delete',
+    aliases: ['remove'],
+    icon: <Trash size={ICON} />,
+    run: (editor) => {
+      const tr = deleteTopLevelNode(editor.state)
+      if (tr) editor.view.dispatch(tr)
+      editor.commands.focus()
+    },
   },
 ]
 

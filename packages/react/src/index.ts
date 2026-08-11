@@ -46,5 +46,10 @@ export { migrateRichtextHtml } from './richtext/migration'
 export type { RichtextMigration } from './richtext/migration'
 export { isAllowedHref, normalizeHref } from './richtext/link'
 export { looksLikeMarkdown, sanitizePastedHtml } from './richtext/paste'
-export { RICHTEXT_COMMANDS, filterCommands } from './richtext/commands'
-export type { RichtextCommand } from './richtext/commands'
+export {
+  RICHTEXT_COMMANDS,
+  TURN_INTO_COMMANDS,
+  NODE_ACTIONS,
+  filterCommands,
+} from './richtext/commands'
+export type { RichtextCommand, CommandGroup } from './richtext/commands'
