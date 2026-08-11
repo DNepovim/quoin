@@ -58,7 +58,13 @@ export function SlashMenu({ items, index, rect, onSelect, onHover }: SlashMenuPr
     const element = ref.current
     const view = element?.ownerDocument.defaultView
     if (!element || !view || !rect) return
-    setPlacement(placeMenu(rect, element.scrollHeight, view.innerHeight))
+    setPlacement(
+      placeMenu(
+        rect,
+        { height: element.scrollHeight, width: element.offsetWidth },
+        { height: view.innerHeight, width: view.innerWidth },
+      ),
+    )
   }, [rect, items.length])
 
   // Keep the highlighted item in view when the keyboard walks past the edge.
@@ -84,9 +90,9 @@ export function SlashMenu({ items, index, rect, onSelect, onHover }: SlashMenuPr
         transition={{ duration: 0.15, ease: 'easeInOut' }}
         style={{
           ...PANEL,
-          left: rect.left,
           // Falls back to below until measured; the layout effect corrects it
           // before the browser paints.
+          left: placement?.left ?? rect.left,
           top: placement?.above ? undefined : (placement?.top ?? rect.bottom + 4),
           bottom: placement?.above ? placement.bottom : undefined,
           maxHeight: placement?.maxHeight,

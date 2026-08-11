@@ -64,7 +64,13 @@ export function NodeMenu({ rect, onRun, onClose }: NodeMenuProps) {
     const element = ref.current
     const view = element?.ownerDocument.defaultView
     if (!element || !view) return
-    setPlacement(placeMenu(rect, element.scrollHeight, view.innerHeight))
+    setPlacement(
+      placeMenu(
+        rect,
+        { height: element.scrollHeight, width: element.offsetWidth },
+        { height: view.innerHeight, width: view.innerWidth },
+      ),
+    )
   }, [rect])
 
   const onKeyDown = (event: React.KeyboardEvent) => {
@@ -115,7 +121,7 @@ export function NodeMenu({ rect, onRun, onClose }: NodeMenuProps) {
       transition={{ duration: 0.15, ease: 'easeInOut' }}
       style={{
         ...PANEL,
-        left: rect.left,
+        left: placement?.left ?? rect.left,
         top: placement?.above ? undefined : (placement?.top ?? rect.bottom + 4),
         bottom: placement?.above ? placement.bottom : undefined,
         maxHeight: placement?.maxHeight,
