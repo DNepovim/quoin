@@ -1,0 +1,62 @@
+import { getSchema, type Extensions } from '@tiptap/core'
+import Image from '@tiptap/extension-image'
+import Link from '@tiptap/extension-link'
+import type { Schema } from '@tiptap/pm/model'
+import StarterKit from '@tiptap/starter-kit'
+import { isAllowedHref } from './link'
+
+export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
+
+export interface RichtextExtensionOpts {
+  /**
+   * Heading levels the editor may produce. Defaults to `[2, 3]` — a document's
+   * H1 is normally the entry's `title` field, so body copy emitting a second H1
+   * is a document-outline bug.
+   */
+  headingLevels?: HeadingLevel[]
+}
+
+/**
+ * The one bounded extension list.
+ *
+ * Everything that touches richtext — the editor, the Markdown serialiser, the
+ * public renderer and the paste handler — builds from this. A second list would
+ * drift and produce content that saves but does not load.
+ *
+ * The set is bounded by what Markdown can express (spec §3.1). Notably absent:
+ * underline, text colour and alignment.
+ */
+export function richtextExtensions(opts: RichtextExtensionOpts = {}): Extensions {
+  return [
+    StarterKit.configure({
+      // The store owns undo/redo (spec §9/D7). Leaving ProseMirror's history on
+      // gives two stacks that diverge without ever erroring.
+      history: false,
+      heading: { levels: opts.headingLevels ?? [2, 3] },
+    }),
+    Link.extend({
+      addAttributes() {
+        return {
+          ...this.parent?.(),
+          // Markdown links carry an optional title — `[a](url "Title")` — which
+          // the stock extension has no attribute for, so it would be dropped on
+          // every save.
+          title: { default: null },
+        }
+      },
+    }).configure({
+      openOnClick: false,
+      autolink: true,
+      validate: isAllowedHref,
+      HTMLAttributes: { rel: 'noopener noreferrer' },
+    }),
+    // Markdown images are inline content; the extension defaults to a block
+    // node, which leaves `![alt](src)` nowhere to go inside a paragraph.
+    Image.configure({ inline: true }),
+  ]
+}
+
+/** The ProseMirror schema behind {@link richtextExtensions}. */
+export function richtextSchema(opts: RichtextExtensionOpts = {}): Schema {
+  return getSchema(richtextExtensions(opts))
+}
