@@ -15,6 +15,15 @@ describe('Sidebar', () => {
     expect(items[0]!.onSelect).toHaveBeenCalled()
   })
 
+  it('shows the wordmark, abbreviated when collapsed', () => {
+    const { rerender, container } = render(
+      <Sidebar collapsed={false} onToggleCollapse={() => {}} items={items} />,
+    )
+    expect(container.querySelector('[data-quoin-brand]')).toHaveTextContent('Quoin')
+    rerender(<Sidebar collapsed onToggleCollapse={() => {}} items={items} />)
+    expect(container.querySelector('[data-quoin-brand]')).toHaveTextContent('Q')
+  })
+
   it('reflects collapsed state and toggles', () => {
     const onToggle = vi.fn()
     const { rerender, container } = render(

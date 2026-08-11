@@ -1,4 +1,5 @@
 import type { Adapter, BlockConfig, QuoinConfig } from '@quoin/core'
+import { ConfigIcon } from '@quoin/react'
 import type { BlockRegistry } from '@quoin/react'
 import { BlockConfigProvider } from './blocks/BlockConfigContext'
 import { BlockRegistryProvider } from './blocks/BlockRegistryContext'
@@ -25,6 +26,7 @@ export function AdminApp({ config, adapter, blocks, blockConfigs, canvasStyles }
   const items: SidebarItem[] = buildAdminNav(config).map((nav) => ({
     id: nav.id,
     label: nav.label,
+    icon: <ConfigIcon name={nav.icon} />,
     onSelect: () => router.openCollection(nav.id),
   }))
 

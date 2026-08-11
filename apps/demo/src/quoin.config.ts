@@ -6,6 +6,7 @@ export const config = defineConfig({
     home: {
       type: 'single',
       label: 'Home',
+      icon: 'House',
       path: 'content/home',
       fields: {
         title: { type: 'text', label: 'Title', required: true },
@@ -16,6 +17,7 @@ export const config = defineConfig({
     posts: {
       type: 'multiple',
       label: 'Blog',
+      icon: 'Newspaper',
       path: 'content/posts',
       slug: { from: 'title' },
       list: { columns: ['title', 'date', 'draft'] },

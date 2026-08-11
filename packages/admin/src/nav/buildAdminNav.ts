@@ -4,6 +4,8 @@ export interface AdminNavItem {
   id: string
   label: string
   type: CollectionDef['type']
+  /** Name of the collection's configured icon, if it declares one. */
+  icon?: string
 }
 
 export function buildAdminNav(config: QuoinConfig): AdminNavItem[] {
@@ -11,5 +13,6 @@ export function buildAdminNav(config: QuoinConfig): AdminNavItem[] {
     id,
     label: def.label,
     type: def.type,
+    icon: def.icon,
   }))
 }

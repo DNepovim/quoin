@@ -4,16 +4,16 @@ import { buildAdminNav } from './buildAdminNav'
 
 const config: QuoinConfig = {
   collections: {
-    home: { type: 'single', label: 'Home', fields: {} },
+    home: { type: 'single', label: 'Home', icon: 'House', fields: {} },
     posts: { type: 'multiple', label: 'Blog', slug: { from: 'title' }, fields: {} },
   },
 }
 
 describe('buildAdminNav', () => {
-  it('maps collections to nav items in declaration order', () => {
+  it('maps collections to nav items in declaration order, carrying the icon through', () => {
     expect(buildAdminNav(config)).toEqual([
-      { id: 'home', label: 'Home', type: 'single' },
-      { id: 'posts', label: 'Blog', type: 'multiple' },
+      { id: 'home', label: 'Home', type: 'single', icon: 'House' },
+      { id: 'posts', label: 'Blog', type: 'multiple', icon: undefined },
     ])
   })
 
