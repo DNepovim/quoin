@@ -57,6 +57,17 @@ describe('markdown escaping', () => {
   })
 })
 
+describe('what Markdown cannot keep apart', () => {
+  it('merges two adjacent lists of the same type into one', () => {
+    // A property of the format, not a defect: there is no syntax that separates
+    // them. Recorded so the behaviour is a known cost of Markdown storage — see
+    // duplicateTopLevelNode, which appends items rather than fighting it.
+    const doc = markdownToDoc('- a\n- b\n\n\n- c\n- d')
+    expect(doc.childCount).toBe(1)
+    expect(docToMarkdown(doc)).toBe('- a\n- b\n- c\n- d')
+  })
+})
+
 describe('docToMarkdown', () => {
   it('serialises an empty document to an empty string', () => {
     // `fieldPlaceholder()` in @quoin/core decides a field is empty by comparing
