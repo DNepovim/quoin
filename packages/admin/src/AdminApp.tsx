@@ -11,6 +11,7 @@ import { PublishBar } from './PublishBar'
 import { AppShell } from './shell/AppShell'
 import type { SidebarItem } from './shell/Sidebar'
 import { AdminStoreProvider } from './store/AdminStoreContext'
+import { HistoryShortcuts } from './store/useHistoryShortcuts'
 import { ViewRouter } from './views/ViewRouter'
 
 export interface AdminAppProps {
@@ -36,6 +37,7 @@ export function AdminApp({ config, adapter, blocks, blockConfigs, canvasStyles }
         <CanvasStylesProvider styles={canvasStyles}>
           <AdapterProvider adapter={adapter}>
             <AdminStoreProvider>
+              <HistoryShortcuts />
               <AppShell items={items}>
                 <PublishBar config={config} />
                 <ViewRouter config={config} route={router.route} onOpenItem={router.openItem} />
