@@ -22,3 +22,22 @@ p {
   font-size: 1.125rem;
   color: #333;
 }
+
+/* Richtext fields: a ProseMirror editor on the canvas, plain HTML on the public
+   site. Both should sit flush inside their block rather than adding the browser
+   default margins on top of the block's own padding. */
+.ProseMirror {
+  outline: none;
+}
+[data-quoin-richtext] > :first-child,
+.ProseMirror > :first-child {
+  margin-top: 0;
+}
+[data-quoin-richtext] > :last-child,
+.ProseMirror > :last-child {
+  margin-bottom: 0;
+}
+[data-quoin-richtext] :is(ul, ol),
+.ProseMirror :is(ul, ol) {
+  padding-left: 1.25rem;
+}

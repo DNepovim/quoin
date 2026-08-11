@@ -59,7 +59,8 @@ const seed: Record<string, string> = {
           id: 'feature-1',
           fields: {
             title: 'Everything is a field',
-            description: 'The visual editor is just one field type among many.',
+            description:
+              'The visual editor is just **one field type** among many.\n\n- edit inline on the canvas\n- stored as Markdown, so a diff reads as prose',
           },
           options: {},
         },

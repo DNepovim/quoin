@@ -1,12 +1,14 @@
-import { useField } from '@quoin/react'
+import { RichText, useField } from '@quoin/react'
 import type { BlockProps } from '@quoin/react'
 
-/** Example block: a feature with inline-editable text + an `emphasis` option. */
+/** Example block: a plain-text title plus a richtext body, and an `emphasis` option. */
 export function Feature({ options }: BlockProps) {
   const title = useField({ name: 'title', type: 'text', placeholder: 'Feature title' })
+  // Richtext is not inline-editable like `text` — it needs a managed editor, so
+  // it renders through <RichText> rather than spreading onto an element.
   const description = useField({
     name: 'description',
-    type: 'text',
+    type: 'richtext',
     placeholder: 'Describe the feature',
   })
   const emphasis = options.emphasis === true
@@ -25,13 +27,9 @@ export function Feature({ options }: BlockProps) {
       >
         {title.children}
       </h2>
-      <p
-        ref={description.ref}
-        data-quoin-field={description['data-quoin-field']}
-        style={{ marginTop: '0.5rem', color: '#556' }}
-      >
-        {description.children}
-      </p>
+      <div style={{ marginTop: '0.5rem', color: '#556' }}>
+        <RichText field={description} />
+      </div>
     </section>
   )
 }
