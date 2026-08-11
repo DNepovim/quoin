@@ -1,19 +1,15 @@
-import { motion, useReducedMotion } from 'motion/react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import * as Popover from '@radix-ui/react-popover'
+import { useRef, useState } from 'react'
 import { NODE_ACTIONS, TURN_INTO_COMMANDS, type RichtextCommand } from './commands'
-import { placeMenu, type MenuPlacement } from './placement'
 
 interface NodeMenuProps {
-  /** The handle's rect, in the editor document's viewport coordinates. */
-  rect: DOMRect
   onRun: (command: RichtextCommand) => void
-  onClose: () => void
 }
 
 const PANEL: React.CSSProperties = {
-  position: 'fixed',
   zIndex: 50,
   minWidth: '12rem',
+  maxHeight: 'var(--radix-popover-content-available-height)',
   overflowY: 'auto',
   border: '1px solid #cccccc',
   background: '#ffffff',
@@ -48,37 +44,22 @@ const HEADING: React.CSSProperties = {
 /**
  * The menu behind the node handle: convert the node, or act on it as a whole.
  *
- * Built from the same registry the slash menu uses, so the two cannot drift
- * apart, and positioned with the same helper, so there is one piece of
- * iframe-aware placement logic rather than two.
+ * Built from the same registry the slash menu uses, so the two cannot drift.
+ *
+ * A Radix popover rather than hand-rolled positioning, because dismissing on an
+ * outside click, closing on Escape and returning focus to the handle are all
+ * things it already does correctly. Deliberately **not portalled**: the default
+ * container is the outer document, but this tree lives in the canvas iframe,
+ * whose coordinate space the anchor is measured in. Left in place, Radix flips
+ * and shifts against the frame's own viewport.
  */
-export function NodeMenu({ rect, onRun, onClose }: NodeMenuProps) {
+export function NodeMenu({ onRun }: NodeMenuProps) {
   const ref = useRef<HTMLDivElement>(null)
-  const reduceMotion = useReducedMotion()
-  const [placement, setPlacement] = useState<MenuPlacement | null>(null)
   const [focused, setFocused] = useState(0)
 
   const items = [...TURN_INTO_COMMANDS, ...NODE_ACTIONS]
 
-  useLayoutEffect(() => {
-    const element = ref.current
-    const view = element?.ownerDocument.defaultView
-    if (!element || !view) return
-    setPlacement(
-      placeMenu(
-        rect,
-        { height: element.scrollHeight, width: element.offsetWidth },
-        { height: view.innerHeight, width: view.innerWidth },
-      ),
-    )
-  }, [rect])
-
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      onClose()
-      return
-    }
     const delta = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
     if (!delta) return
     event.preventDefault()
@@ -102,7 +83,6 @@ export function NodeMenu({ rect, onRun, onClose }: NodeMenuProps) {
         event.preventDefault()
         onRun(command)
       }}
-      onClick={() => onRun(command)}
       style={{ ...ITEM, background: index === focused ? '#eef2ec' : 'transparent' }}
     >
       <span style={{ display: 'inline-flex', color: '#767676' }}>{command.icon}</span>
@@ -111,26 +91,21 @@ export function NodeMenu({ rect, onRun, onClose }: NodeMenuProps) {
   )
 
   return (
-    <motion.div
+    <Popover.Content
       ref={ref}
       role="menu"
       aria-label="Block options"
+      side="bottom"
+      align="start"
+      sideOffset={4}
+      collisionPadding={4}
       onKeyDown={onKeyDown}
-      initial={reduceMotion ? false : { opacity: 0, y: -2 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.15, ease: 'easeInOut' }}
-      style={{
-        ...PANEL,
-        left: placement?.left ?? rect.left,
-        top: placement?.above ? undefined : (placement?.top ?? rect.bottom + 4),
-        bottom: placement?.above ? placement.bottom : undefined,
-        maxHeight: placement?.maxHeight,
-      }}
+      style={PANEL}
     >
       <div style={HEADING}>Turn into</div>
       {TURN_INTO_COMMANDS.map((command, index) => item(command, index))}
       <div style={{ borderTop: '1px solid #e5e5e5', margin: '0.25rem 0' }} />
       {NODE_ACTIONS.map((command, index) => item(command, TURN_INTO_COMMANDS.length + index))}
-    </motion.div>
+    </Popover.Content>
   )
 }

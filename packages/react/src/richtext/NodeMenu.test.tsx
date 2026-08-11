@@ -1,13 +1,18 @@
+import * as Popover from '@radix-ui/react-popover'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NodeMenu } from './NodeMenu'
 
 afterEach(cleanup)
 
-const rect = { left: 10, top: 20, bottom: 40 } as DOMRect
-
-const mount = (props: Partial<Parameters<typeof NodeMenu>[0]> = {}) =>
-  render(<NodeMenu rect={rect} onRun={vi.fn()} onClose={vi.fn()} {...props} />)
+/** The menu is popover content, so it needs a root and an open trigger. */
+const mount = (onRun = vi.fn()) =>
+  render(
+    <Popover.Root open>
+      <Popover.Trigger>handle</Popover.Trigger>
+      <NodeMenu onRun={onRun} />
+    </Popover.Root>,
+  )
 
 describe('NodeMenu', () => {
   it('offers the turn-into conversions', () => {
@@ -50,27 +55,21 @@ describe('NodeMenu', () => {
 
   it('runs the chosen command', () => {
     const onRun = vi.fn()
-    mount({ onRun })
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Heading 2' }))
+    mount(onRun)
+    fireEvent.mouseDown(screen.getByRole('menuitem', { name: 'Heading 2' }))
     expect(onRun).toHaveBeenCalledWith(expect.objectContaining({ id: 'heading2' }))
-  })
-
-  it('closes on Escape', () => {
-    const onClose = vi.fn()
-    mount({ onClose })
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
-    expect(onClose).toHaveBeenCalled()
   })
 
   it('moves through the items with the arrow keys', () => {
     mount()
-    const menu = screen.getByRole('menu')
-    fireEvent.keyDown(menu, { key: 'ArrowDown' })
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowDown' })
     expect(screen.getByRole('menuitem', { name: 'Heading 2' })).toHaveAttribute('tabindex', '0')
   })
 
-  it('positions itself against the handle', () => {
+  it('caps its height to the space the popover reports', () => {
+    // Radix measures the available space and exposes it as a custom property;
+    // using it is what stops the menu overflowing a short editor frame.
     mount()
-    expect(screen.getByRole('menu')).toHaveStyle({ position: 'fixed' })
+    expect(screen.getByRole('menu').style.maxHeight).toContain('available-height')
   })
 })

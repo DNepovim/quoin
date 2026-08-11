@@ -4,13 +4,12 @@ import { useEffect, useRef, useState } from 'react'
 import type { EditorStore, SetValueOpts } from '../store/editor'
 import { richtextExtensions } from './extensions'
 import { docToMarkdown, markdownToJSON } from './markdown'
-import { HANDLE_GAP, HANDLE_SIZE, NodeHandle } from './NodeHandle'
-import { NodeMenu } from './NodeMenu'
+import { NodeControls } from './NodeControls'
 import { moveTopLevelNode } from './nodeOps'
 import { pasteHandling } from './paste'
 import { RichTextMenu } from './RichTextMenu'
 import { SlashMenu } from './SlashMenu'
-import { useNodeHandle, type HoveredNode } from './useNodeHandle'
+import { useNodeHandle } from './useNodeHandle'
 import { useSlashMenu } from './useSlashMenu'
 
 export interface RichTextEditorProps {
@@ -168,47 +167,25 @@ export function RichTextEditor({
         />
       ) : null}
       {editor && node.hovered ? (
-        <NodeHandle
+        <NodeControls
           editor={editor}
           hovered={node.hovered}
           open={menuOpen}
           onKeepAlive={node.keepAlive}
-          onToggle={() => {
+          onOpenChange={(next) => {
             // Clicking the handle selects the node, so the menu's commands and
             // any typing that follows act on it.
-            if (!menuOpen) editor.commands.setTextSelection(node.hovered!.pos)
-            node.hold(!menuOpen)
-            setMenuOpen(!menuOpen)
+            if (next && node.hovered) editor.commands.setTextSelection(node.hovered.pos)
+            node.hold(next)
+            setMenuOpen(next)
+            if (!next) node.clear()
           }}
-        />
-      ) : null}
-      {editor && menuOpen && node.hovered ? (
-        <NodeMenu
-          rect={handleRect(node.hovered)}
           onRun={(command) => {
             command.run(editor)
             closeMenu()
           }}
-          onClose={closeMenu}
         />
       ) : null}
     </>
   )
-}
-
-/**
- * Where the menu hangs from: the handle, not the node.
- *
- * `placeMenu` slides it back inside the viewport from here, which matters most
- * in the canvas — the gutter is close to the frame's edge, so a menu left at
- * this x would hang outside and be clipped.
- */
-function handleRect(hovered: HoveredNode): DOMRect {
-  const left = hovered.editorRect.left - HANDLE_GAP - HANDLE_SIZE
-  return {
-    ...hovered.rect,
-    left,
-    top: hovered.rect.top,
-    bottom: hovered.rect.top + HANDLE_SIZE,
-  } as DOMRect
 }
