@@ -1,5 +1,6 @@
 import type { Editor } from '@tiptap/core'
 import { useEffect, useRef, useState } from 'react'
+import { handledDepth } from './nodeOps'
 
 export interface HoveredNode {
   /** Document position immediately before the node — what NodeSelection wants. */
@@ -62,9 +63,9 @@ export function useNodeHandle(editor: Editor | null): {
       const start = at.inside >= 0 ? at.inside : at.pos
       const $pos = editor.state.doc.resolve(start)
 
-      // Walk out to the top-level ancestor: the handle acts on whole blocks, so
-      // hovering a list item must offer the list.
-      const topPos = $pos.depth === 0 ? start : $pos.before(1)
+      // Walk out to the node the handle acts on: a list item in its own right,
+      // otherwise the top-level block.
+      const topPos = $pos.depth === 0 ? start : $pos.before(handledDepth($pos))
       const node = editor.view.nodeDOM(topPos)
       const element = node instanceof HTMLElement ? node : null
       if (!element) return setHovered(null)

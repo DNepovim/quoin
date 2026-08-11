@@ -2,120 +2,142 @@ import { EditorState, TextSelection } from '@tiptap/pm/state'
 import { describe, expect, it } from 'vitest'
 import { richtextSchema } from './extensions'
 import { docToMarkdown, markdownToDoc } from './markdown'
-import {
-  deleteTopLevelNode,
-  duplicateTopLevelNode,
-  moveTopLevelNode,
-  topLevelRange,
-} from './nodeOps'
+import { deleteHandledNode, duplicateHandledNode, handledRange, moveHandledNode } from './nodeOps'
 
 const schema = richtextSchema()
 
-/** A state with the caret inside the `index`-th top-level node. */
+/** A state whose caret sits at `pos` in the parsed document. */
+function stateAtPos(markdown: string, pos: number): EditorState {
+  const doc = markdownToDoc(markdown)
+  const state = EditorState.create({ doc, schema })
+  return state.apply(state.tr.setSelection(TextSelection.near(state.doc.resolve(pos))))
+}
+
+/** A state whose caret sits inside the `index`-th top-level node. */
 function stateAt(markdown: string, index: number): EditorState {
   const doc = markdownToDoc(markdown)
   let pos = 0
   for (let i = 0; i < index; i++) pos += doc.child(i).nodeSize
-  const state = EditorState.create({ doc, schema })
-  return state.apply(state.tr.setSelection(TextSelection.near(state.doc.resolve(pos + 1))))
+  return stateAtPos(markdown, pos + 1)
+}
+
+/** A state whose caret sits inside list item `item` of the `index`-th block. */
+function stateInItem(markdown: string, index: number, item: number): EditorState {
+  const doc = markdownToDoc(markdown)
+  let pos = 0
+  for (let i = 0; i < index; i++) pos += doc.child(i).nodeSize
+  const list = doc.child(index)
+  let inner = pos + 1
+  for (let i = 0; i < item; i++) inner += list.child(i).nodeSize
+  return stateAtPos(markdown, inner + 2)
 }
 
 const DOC = 'first\n\n## second\n\nthird'
+const LIST = 'intro\n\n- alpha\n- beta\n- gamma'
 
-describe('topLevelRange', () => {
-  it('finds the node the caret sits in', () => {
-    const range = topLevelRange(stateAt(DOC, 1))
-    expect(range?.index).toBe(1)
+describe('handledRange', () => {
+  it('handles a paragraph as a top-level block', () => {
+    const range = handledRange(stateAt(DOC, 1))
     expect(range?.node.type.name).toBe('heading')
+    expect(range?.depth).toBe(1)
   })
 
-  it('spans exactly the node', () => {
-    const state = stateAt(DOC, 1)
-    const range = topLevelRange(state)!
-    expect(state.doc.slice(range.from, range.to).content.firstChild?.type.name).toBe('heading')
+  it('handles a list item in its own right, not the whole list', () => {
+    const range = handledRange(stateInItem(LIST, 1, 1))
+    expect(range?.node.type.name).toBe('listItem')
+    expect(range?.node.textContent).toBe('beta')
+    expect(range?.index).toBe(1)
+    expect(range?.siblingCount).toBe(3)
+  })
+
+  it('counts a list item against its siblings, not the document', () => {
+    const range = handledRange(stateInItem(LIST, 1, 0))
+    expect(range?.index).toBe(0)
+    expect(range?.siblingCount).toBe(3)
   })
 })
 
-describe('moveTopLevelNode', () => {
-  const moved = (markdown: string, index: number, dir: -1 | 1) => {
-    const tr = moveTopLevelNode(stateAt(markdown, index), dir)
+describe('moveHandledNode', () => {
+  const moved = (state: EditorState, dir: -1 | 1) => {
+    const tr = moveHandledNode(state, dir)
     return tr ? docToMarkdown(tr.doc) : null
   }
 
-  it('moves a node down', () => {
-    expect(moved(DOC, 0, 1)).toBe('## second\n\nfirst\n\nthird')
+  it('moves a top-level block down', () => {
+    expect(moved(stateAt(DOC, 0), 1)).toBe('## second\n\nfirst\n\nthird')
   })
 
-  it('moves a node up', () => {
-    expect(moved(DOC, 2, -1)).toBe('first\n\nthird\n\n## second')
+  it('moves a top-level block up', () => {
+    expect(moved(stateAt(DOC, 2), -1)).toBe('first\n\nthird\n\n## second')
   })
 
-  it('refuses to move the first node up', () => {
-    // null rather than a no-op, so the caller can leave the key unhandled.
-    expect(moveTopLevelNode(stateAt(DOC, 0), -1)).toBeNull()
+  it('refuses to move the first block up', () => {
+    expect(moveHandledNode(stateAt(DOC, 0), -1)).toBeNull()
   })
 
-  it('refuses to move the last node down', () => {
-    expect(moveTopLevelNode(stateAt(DOC, 2), 1)).toBeNull()
+  it('refuses to move the last block down', () => {
+    expect(moveHandledNode(stateAt(DOC, 2), 1)).toBeNull()
   })
 
-  it('moves a whole list rather than one item', () => {
-    // The handle acts on top-level nodes, and a list is one of them.
-    expect(moved('intro\n\n- a\n- b', 1, -1)).toBe('- a\n- b\n\nintro')
+  it('moves a list item within its list', () => {
+    expect(moved(stateInItem(LIST, 1, 1), -1)).toBe('intro\n\n- beta\n- alpha\n- gamma')
+    expect(moved(stateInItem(LIST, 1, 1), 1)).toBe('intro\n\n- alpha\n- gamma\n- beta')
   })
 
-  it('keeps the caret inside the node it moved', () => {
-    const state = stateAt(DOC, 0)
-    const tr = moveTopLevelNode(state, 1)!
-    const $pos = tr.doc.resolve(tr.selection.from)
-    expect($pos.parent.textContent).toBe('first')
+  it('will not lift the first item out of its list', () => {
+    // Moving it up would have to mean "leave the list", which is a different
+    // operation from reordering.
+    expect(moveHandledNode(stateInItem(LIST, 1, 0), -1)).toBeNull()
   })
 
-  it('survives a round trip through Markdown', () => {
-    const once = moveTopLevelNode(stateAt(DOC, 0), 1)!
-    const back = moveTopLevelNode(
-      EditorState.create({ doc: once.doc, schema }).apply(
-        EditorState.create({ doc: once.doc, schema }).tr.setSelection(
-          TextSelection.near(once.doc.resolve(once.doc.child(0).nodeSize + 1)),
-        ),
-      ),
-      -1,
-    )!
-    expect(docToMarkdown(back.doc)).toBe(DOC)
+  it('will not push the last item out of its list', () => {
+    expect(moveHandledNode(stateInItem(LIST, 1, 2), 1)).toBeNull()
+  })
+
+  it('keeps the caret inside the item it moved', () => {
+    const tr = moveHandledNode(stateInItem(LIST, 1, 1), 1)!
+    expect(tr.doc.resolve(tr.selection.from).parent.textContent).toBe('beta')
   })
 })
 
-describe('duplicateTopLevelNode', () => {
-  it('inserts a copy directly below', () => {
-    const tr = duplicateTopLevelNode(stateAt(DOC, 1))!
+describe('duplicateHandledNode', () => {
+  it('inserts a copy of a block directly below', () => {
+    const tr = duplicateHandledNode(stateAt(DOC, 1))!
     expect(docToMarkdown(tr.doc)).toBe('first\n\n## second\n\n## second\n\nthird')
   })
 
-  it('appends items when duplicating a list', () => {
-    // Markdown has no way to keep two adjacent lists of the same type apart, so
-    // inserting a sibling list would silently become one list on the next load.
-    const tr = duplicateTopLevelNode(stateAt('- a\n- b', 0))!
-    expect(tr.doc.childCount).toBe(1)
-    expect(docToMarkdown(tr.doc)).toBe('- a\n- b\n- a\n- b')
+  it('duplicates a single list item, not the list', () => {
+    const tr = duplicateHandledNode(stateInItem(LIST, 1, 1))!
+    expect(docToMarkdown(tr.doc)).toBe('intro\n\n- alpha\n- beta\n- beta\n- gamma')
   })
 })
 
-describe('deleteTopLevelNode', () => {
-  it('removes the node', () => {
-    const tr = deleteTopLevelNode(stateAt(DOC, 1))!
+describe('deleteHandledNode', () => {
+  it('removes a top-level block', () => {
+    const tr = deleteHandledNode(stateAt(DOC, 1))!
     expect(docToMarkdown(tr.doc)).toBe('first\n\nthird')
   })
 
-  it('leaves an empty paragraph when deleting the only node', () => {
-    // An empty document is invalid under the schema.
-    const tr = deleteTopLevelNode(stateAt('only', 0))!
+  it('removes a single list item', () => {
+    const tr = deleteHandledNode(stateInItem(LIST, 1, 1))!
+    expect(docToMarkdown(tr.doc)).toBe('intro\n\n- alpha\n- gamma')
+  })
+
+  it('takes the list with the last remaining item', () => {
+    // A list with no items is invalid under the schema.
+    const tr = deleteHandledNode(stateInItem('intro\n\n- only', 1, 0))!
+    expect(docToMarkdown(tr.doc)).toBe('intro')
+  })
+
+  it('leaves an empty paragraph when deleting the only block', () => {
+    const tr = deleteHandledNode(stateAt('only', 0))!
     expect(tr.doc.childCount).toBe(1)
     expect(tr.doc.child(0).type.name).toBe('paragraph')
     expect(docToMarkdown(tr.doc)).toBe('')
   })
 
   it('puts the caret somewhere valid afterwards', () => {
-    const tr = deleteTopLevelNode(stateAt(DOC, 2))!
+    const tr = deleteHandledNode(stateAt(DOC, 2))!
     expect(tr.selection.from).toBeLessThanOrEqual(tr.doc.content.size)
   })
 })

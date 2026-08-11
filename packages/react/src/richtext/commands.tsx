@@ -13,7 +13,7 @@ import {
 } from '@phosphor-icons/react'
 import type { Editor, Range } from '@tiptap/core'
 import type { ReactNode } from 'react'
-import { deleteTopLevelNode, duplicateTopLevelNode } from './nodeOps'
+import { deleteHandledNode, duplicateHandledNode } from './nodeOps'
 
 export type CommandGroup = 'turnInto' | 'insert' | 'action'
 
@@ -47,6 +47,18 @@ function at(editor: Editor, range?: Range) {
 }
 
 /**
+ * Same, but leaves the list first when the target is a list item.
+ *
+ * The schema will not hold a heading, quote or code block inside a list item, so
+ * the conversion would otherwise fail silently — a menu entry that does nothing
+ * is worse than one that is absent.
+ */
+function convert(editor: Editor, range?: Range) {
+  const chain = at(editor, range)
+  return editor.isActive('listItem') ? chain.liftListItem('listItem') : chain
+}
+
+/**
  * The one command list, shared by the slash menu and (from Phase 3) the node
  * menu, so the two can never drift apart.
  */
@@ -57,7 +69,7 @@ export const RICHTEXT_COMMANDS: RichtextCommand[] = [
     title: 'Text',
     aliases: ['paragraph', 'p', 'body', 'plain'],
     icon: <Paragraph size={ICON} />,
-    run: (editor, range) => at(editor, range).setParagraph().run(),
+    run: (editor, range) => convert(editor, range).setParagraph().run(),
   },
   {
     id: 'heading2',
@@ -65,7 +77,7 @@ export const RICHTEXT_COMMANDS: RichtextCommand[] = [
     title: 'Heading 2',
     aliases: ['h2', 'heading', 'title', 'subtitle'],
     icon: <TextHTwo size={ICON} />,
-    run: (editor, range) => at(editor, range).setHeading({ level: 2 }).run(),
+    run: (editor, range) => convert(editor, range).setHeading({ level: 2 }).run(),
   },
   {
     id: 'heading3',
@@ -73,7 +85,7 @@ export const RICHTEXT_COMMANDS: RichtextCommand[] = [
     title: 'Heading 3',
     aliases: ['h3', 'heading', 'subheading'],
     icon: <TextHThree size={ICON} />,
-    run: (editor, range) => at(editor, range).setHeading({ level: 3 }).run(),
+    run: (editor, range) => convert(editor, range).setHeading({ level: 3 }).run(),
   },
   {
     id: 'bulletList',
@@ -97,7 +109,7 @@ export const RICHTEXT_COMMANDS: RichtextCommand[] = [
     title: 'Quote',
     aliases: ['blockquote', 'citation'],
     icon: <Quotes size={ICON} />,
-    run: (editor, range) => at(editor, range).toggleBlockquote().run(),
+    run: (editor, range) => convert(editor, range).toggleBlockquote().run(),
   },
   {
     id: 'codeBlock',
@@ -105,7 +117,7 @@ export const RICHTEXT_COMMANDS: RichtextCommand[] = [
     title: 'Code block',
     aliases: ['code', 'pre', 'snippet'],
     icon: <Code size={ICON} />,
-    run: (editor, range) => at(editor, range).toggleCodeBlock().run(),
+    run: (editor, range) => convert(editor, range).toggleCodeBlock().run(),
   },
   {
     id: 'divider',
@@ -143,7 +155,7 @@ export const NODE_ACTIONS: RichtextCommand[] = [
     aliases: ['copy', 'clone'],
     icon: <CopySimple size={ICON} />,
     run: (editor) => {
-      const tr = duplicateTopLevelNode(editor.state)
+      const tr = duplicateHandledNode(editor.state)
       if (tr) editor.view.dispatch(tr)
       editor.commands.focus()
     },
@@ -156,7 +168,7 @@ export const NODE_ACTIONS: RichtextCommand[] = [
     aliases: ['remove'],
     icon: <Trash size={ICON} />,
     run: (editor) => {
-      const tr = deleteTopLevelNode(editor.state)
+      const tr = deleteHandledNode(editor.state)
       if (tr) editor.view.dispatch(tr)
       editor.commands.focus()
     },

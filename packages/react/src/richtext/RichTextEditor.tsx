@@ -5,7 +5,7 @@ import type { EditorStore, SetValueOpts } from '../store/editor'
 import { richtextExtensions } from './extensions'
 import { docToMarkdown, markdownToJSON } from './markdown'
 import { NodeControls } from './NodeControls'
-import { moveTopLevelNode } from './nodeOps'
+import { moveHandledNode } from './nodeOps'
 import { pasteHandling } from './paste'
 import { RichTextMenu } from './RichTextMenu'
 import { SlashMenu } from './SlashMenu'
@@ -47,7 +47,7 @@ function reorderKeymap() {
     name: 'quoinReorder',
     addKeyboardShortcuts() {
       const move = (direction: -1 | 1) => () => {
-        const tr = moveTopLevelNode(this.editor.state, direction)
+        const tr = moveHandledNode(this.editor.state, direction)
         // No transaction at the ends of the document: leave the key unhandled
         // rather than swallowing it.
         if (!tr) return false
