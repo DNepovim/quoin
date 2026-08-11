@@ -34,6 +34,20 @@ describe('TextInput', () => {
   })
 })
 
+describe('placeholders', () => {
+  it('uses the definition’s placeholder when it declares one', () => {
+    render(
+      <TextInput value="" onChange={vi.fn()} def={{ ...textDef, placeholder: 'Say something' }} />,
+    )
+    expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', 'Say something')
+  })
+
+  it('falls back to a stand-in so an empty field is never blank', () => {
+    render(<TextInput value="" onChange={vi.fn()} def={{ name: 'heroHeadline', type: 'text' }} />)
+    expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', 'Hero headline')
+  })
+})
+
 describe('NumberInput', () => {
   it('emits a number, and undefined when cleared', () => {
     const onChange = vi.fn()

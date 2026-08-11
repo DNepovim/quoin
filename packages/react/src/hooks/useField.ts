@@ -1,3 +1,4 @@
+import { fieldPlaceholder } from '@quoin/core'
 import { useEffect, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import { useFieldContext } from '../context/FieldContext'
@@ -57,9 +58,14 @@ export function useField(def: FieldInput): FieldReturn {
 
   const isInlineText = INLINE_TEXT.has(def.type)
   const active = !!ctx && ctx.mode === 'edit' && isInlineText
-  const { ref } = useInlineEditable(active, valueStr, (text) => {
-    if (ctx && ctx.mode === 'edit') ctx.store.getState().setValue(ctx.docKey, path, text)
-  })
+  const { ref } = useInlineEditable(
+    active,
+    valueStr,
+    (text) => {
+      if (ctx && ctx.mode === 'edit') ctx.store.getState().setValue(ctx.docKey, path, text)
+    },
+    fieldPlaceholder(def),
+  )
 
   if (!ctx || ctx.mode === 'public') return base
 

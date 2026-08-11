@@ -3,8 +3,12 @@ import type { BlockProps } from '@quoin/react'
 
 /** Example block: a feature with inline-editable text + an `emphasis` option. */
 export function Feature({ options }: BlockProps) {
-  const title = useField({ name: 'title', type: 'text' })
-  const description = useField({ name: 'description', type: 'text' })
+  const title = useField({ name: 'title', type: 'text', placeholder: 'Feature title' })
+  const description = useField({
+    name: 'description',
+    type: 'text',
+    placeholder: 'Describe the feature',
+  })
   const emphasis = options.emphasis === true
   return (
     <section

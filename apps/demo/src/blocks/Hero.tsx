@@ -3,7 +3,13 @@ import type { BlockProps } from '@quoin/react'
 
 /** Example block: a hero with inline-editable text + an `align` option. */
 export function Hero({ options }: BlockProps) {
-  const headline = useField({ name: 'headline', type: 'text' })
+  const headline = useField({
+    name: 'headline',
+    type: 'text',
+    default: 'A new hero',
+    placeholder: 'Headline',
+  })
+  // no placeholder declared — falls back to a stand-in derived from the name
   const subtitle = useField({ name: 'subtitle', type: 'text' })
   const align = typeof options.align === 'string' ? options.align : 'center'
   return (

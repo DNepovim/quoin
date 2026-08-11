@@ -19,6 +19,7 @@ export type {
   CustomFieldDef,
 } from './fields/types'
 export { buildFieldSchema } from './fields/schema'
+export { fieldPlaceholder, type PlaceholderSource } from './fields/placeholder'
 
 // Collections & config
 export type {

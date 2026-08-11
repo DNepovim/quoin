@@ -92,6 +92,81 @@ describe('useField — public mode', () => {
   })
 })
 
+describe('useField — defaults and placeholders', () => {
+  function renderHeading(
+    data: Record<string, unknown>,
+    def: { name: string; type: 'text'; label?: string; placeholder?: string; default?: unknown },
+  ) {
+    const store = createEditorStore()
+    store.getState().open('home', { collection: 'home', data, baseData: data })
+    function Heading() {
+      const f = useField(def)
+      return <h1 {...f} />
+    }
+    const { container } = render(
+      <QuoinFieldProvider mode="edit" store={store} docKey="home" blockId="b1">
+        <Heading />
+      </QuoinFieldProvider>,
+    )
+    return { store, h1: container.querySelector('h1') as HTMLElement }
+  }
+
+  it('seeds an unset field from the definition default', () => {
+    const { h1 } = renderHeading({}, { name: 'title', type: 'text', default: 'Untitled' })
+    expect(h1.textContent).toBe('Untitled')
+  })
+
+  it('prefers a stored value over the default', () => {
+    const { h1 } = renderHeading({ title: 'Real' }, { name: 'title', type: 'text', default: 'Def' })
+    expect(h1.textContent).toBe('Real')
+  })
+
+  it('exposes the declared placeholder for an empty field', () => {
+    const { h1 } = renderHeading({}, { name: 'title', type: 'text', placeholder: 'Say something' })
+    expect(h1.textContent).toBe('')
+    expect(h1.getAttribute('data-quoin-placeholder')).toBe('Say something')
+  })
+
+  it('falls back to a stand-in derived from the field name', () => {
+    const { h1 } = renderHeading({}, { name: 'heroHeadline', type: 'text' })
+    expect(h1.getAttribute('data-quoin-placeholder')).toBe('Hero headline')
+  })
+
+  it('installs the placeholder rule in the element’s own document', () => {
+    const { h1 } = renderHeading({}, { name: 'title', type: 'text' })
+    expect(h1.ownerDocument.getElementById('quoin-placeholder-style')).toBeTruthy()
+  })
+
+  it('never writes the placeholder into the store', () => {
+    const { store } = renderHeading({}, { name: 'title', type: 'text', placeholder: 'Type here' })
+    expect(store.getState().getValue('home', 'title')).toBeUndefined()
+  })
+
+  it('clears the stray <br> on delete so the placeholder reappears', () => {
+    const { h1 } = renderHeading({ title: 'A' }, { name: 'title', type: 'text' })
+    h1.focus()
+    h1.innerHTML = '<br>'
+    fireEvent.input(h1)
+    expect(h1.innerHTML).toBe('')
+  })
+
+  it('public mode gets no placeholder attribute', () => {
+    const store = createEditorStore()
+    store.getState().open('home', { collection: 'home', data: {}, baseData: {} })
+    function Heading() {
+      const f = useField({ name: 'title', type: 'text' })
+      return <h1 {...f} />
+    }
+    const { container } = render(
+      <QuoinFieldProvider mode="public" store={store} docKey="home" blockId="b1">
+        <Heading />
+      </QuoinFieldProvider>,
+    )
+    const h1 = container.querySelector('h1') as HTMLElement
+    expect(h1.getAttribute('data-quoin-placeholder')).toBeNull()
+  })
+})
+
 describe('useField — in-place text editing', () => {
   it('edit-mode text field exposes a ref and edits write to the store', () => {
     const store = createEditorStore()

@@ -1,3 +1,4 @@
+import { fieldPlaceholder } from '@quoin/core'
 import type { FieldInput } from '@quoin/react'
 import type { ReactNode } from 'react'
 import { cn } from '../../lib/cn'
@@ -26,6 +27,7 @@ export function TextInput({ value, onChange, def, error }: BuiltinInputProps): R
       id={def.name}
       type="text"
       value={typeof value === 'string' ? value : ''}
+      placeholder={fieldPlaceholder(def)}
       aria-invalid={error ? true : undefined}
       className={controlClass(error)}
       onChange={(e) => onChange(e.target.value)}
@@ -38,6 +40,7 @@ export function TextareaInput({ value, onChange, def, error }: BuiltinInputProps
     <textarea
       id={def.name}
       value={typeof value === 'string' ? value : ''}
+      placeholder={fieldPlaceholder(def)}
       aria-invalid={error ? true : undefined}
       className={controlClass(error)}
       onChange={(e) => onChange(e.target.value)}
@@ -51,6 +54,7 @@ export function NumberInput({ value, onChange, def, error }: BuiltinInputProps):
       id={def.name}
       type="number"
       value={typeof value === 'number' ? value : ''}
+      placeholder={fieldPlaceholder(def)}
       aria-invalid={error ? true : undefined}
       className={controlClass(error)}
       onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)}

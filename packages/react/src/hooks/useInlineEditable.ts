@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import { injectPlaceholderStyle } from '../canvas/head'
 
 interface InlineEditable {
   ref: (el: HTMLElement | null) => void
@@ -21,11 +22,15 @@ interface InlineEditable {
  * The hook owns the element's text content when active:
  * - Seeds text from `value` via useLayoutEffect (before paint)
  * - NEVER overwrites text while the element is focused (focus guard) → no caret jump
+ *
+ * `placeholder` is painted by CSS while the element is empty, so an unfilled
+ * field stays visible and clickable without putting stand-in text in the store.
  */
 export function useInlineEditable(
   active: boolean,
   value: string,
   onChange: (text: string) => void,
+  placeholder?: string,
 ): InlineEditable {
   const elRef = useRef<HTMLElement | null>(null)
   const onChangeRef = useRef(onChange)
@@ -44,6 +49,9 @@ export function useInlineEditable(
     el.setAttribute('contenteditable', 'true')
 
     const handleInput = () => {
+      // contentEditable leaves a stray <br> behind when the last character is
+      // deleted; clearing it restores :empty so the placeholder comes back.
+      if (el.textContent === '') el.innerHTML = ''
       onChangeRef.current(el.textContent ?? '')
     }
 
@@ -54,6 +62,16 @@ export function useInlineEditable(
       el.removeAttribute('contenteditable')
     }
   }, [active])
+
+  // Effect 1b: the placeholder rule lives in whichever document the element
+  // ended up in — the canvas iframe, not the admin's.
+  useEffect(() => {
+    const el = elRef.current
+    if (!el || !active || !placeholder) return
+    injectPlaceholderStyle(el.ownerDocument)
+    el.setAttribute('data-quoin-placeholder', placeholder)
+    return () => el.removeAttribute('data-quoin-placeholder')
+  }, [active, placeholder])
 
   // Effect 2: seed initial text and sync external value changes,
   // but NEVER overwrite while the user is focused (typing) → no caret jump.
