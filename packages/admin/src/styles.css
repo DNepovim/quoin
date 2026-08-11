@@ -41,3 +41,19 @@
   background: var(--background);
   color: var(--foreground);
 }
+
+/* Richtext editor inside the admin form. The Placeholder extension only sets
+   data-placeholder; showing it is the host's job. */
+.quoin-admin .ProseMirror {
+  outline: none;
+  border: 1px solid var(--border);
+  background: var(--card);
+  padding: 0.25rem 0.75rem;
+}
+.quoin-admin .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--muted);
+}
