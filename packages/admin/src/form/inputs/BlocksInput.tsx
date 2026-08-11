@@ -18,16 +18,27 @@ export function BlocksInput({ def, docKey }: BuiltinInputProps): ReactNode {
   const configs = useBlockConfigs()
   const styles = useCanvasStyles()
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const key = docKey ?? ''
   const path = def.name
-  const { blocks, insert } = useBlockList(store, key, path)
-  const names = Object.keys(registry)
-  const first = names[0]
+  const { blocks } = useBlockList(store, key, path)
+  const types = Object.keys(registry).map((name) => ({
+    name,
+    label: configs[name]?.label ?? name,
+    icon: configs[name]?.icon,
+  }))
 
   return (
     <div data-blocks-input={def.name}>
-      <div style={{ display: 'grid', gridTemplateColumns: '4fr 1fr', gap: '1rem' }}>
-        <div style={{ height: '28rem' }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: sidebarCollapsed ? '1fr auto' : '4fr 1fr',
+          gap: '1rem',
+        }}
+      >
+        {/* no fixed height: the frame sizes itself to the blocks, and the page scrolls */}
+        <div>
           <CanvasFrame styles={styles}>
             <BlockCanvas
               store={store}
@@ -35,7 +46,10 @@ export function BlocksInput({ def, docKey }: BuiltinInputProps): ReactNode {
               mode="edit"
               registry={registry}
               blocksPath={path}
-              makeDefaultBlock={first ? () => newInstance(first) : undefined}
+              makeBlock={newInstance}
+              blockTypes={types}
+              selectedIndex={selectedIndex}
+              onSelect={setSelectedIndex}
             />
           </CanvasFrame>
         </div>
@@ -46,19 +60,9 @@ export function BlocksInput({ def, docKey }: BuiltinInputProps): ReactNode {
           blocksPath={path}
           selectedIndex={selectedIndex}
           onSelect={setSelectedIndex}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((x) => !x)}
         />
-      </div>
-      <div data-block-palette>
-        {names.map((name) => (
-          <button
-            key={name}
-            type="button"
-            className="border-border bg-card border px-3 py-1 font-mono text-sm"
-            onClick={() => insert(blocks.length, newInstance(name))}
-          >
-            Add {name}
-          </button>
-        ))}
       </div>
     </div>
   )

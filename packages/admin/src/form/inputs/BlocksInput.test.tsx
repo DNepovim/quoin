@@ -57,21 +57,25 @@ describe('BlocksInput', () => {
     expect(await within(body).findByTestId('hero-block')).toBeInTheDocument()
   })
 
-  it('adds a block from the palette (bootstraps an empty field)', async () => {
+  it('adds the first block from the empty-canvas control (bootstraps an empty field)', async () => {
     const { names, container } = setup([])
-    // the palette lives OUTSIDE the iframe (admin chrome) — query it via screen
-    fireEvent.click(screen.getByRole('button', { name: /add hero/i }))
+    const body = await frame(container)
+    fireEvent.click(await within(body).findByRole('button', { name: 'Add block' }))
+    // the menu is labelled with the block config, not the registry key
+    fireEvent.click(within(body).getByRole('menuitem', { name: 'hero' }))
     await waitFor(() => expect(names()).toEqual(['hero']))
-    await frame(container) // sanity: the frame exists
   })
 
-  it('removes a block via its controls', async () => {
+  it('removes a block via the controls of the block selected in the sidebar', async () => {
     const { names, container } = setup([
       { block: 'hero', id: 'a' },
       { block: 'hero', id: 'b' },
     ])
     const body = await frame(container)
     const row = await within(body).findByTestId('block-a')
+    // controls stay hidden until the block is selected
+    expect(within(row).queryByRole('group')).not.toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: 'hero' })[0]!)
     fireEvent.click(within(row).getByRole('button', { name: /remove/i }))
     await waitFor(() => expect(names()).toHaveLength(1))
   })

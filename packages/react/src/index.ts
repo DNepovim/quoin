@@ -19,10 +19,12 @@ export { injectStyles } from './canvas/head'
 export { BlockRenderer, UnknownBlock } from './canvas/BlockRenderer'
 export type { BlockRendererProps } from './canvas/BlockRenderer'
 export { BlockCanvas } from './canvas/BlockCanvas'
-export type { BlockCanvasProps } from './canvas/BlockCanvas'
+export type { BlockCanvasProps, BlockTypeOption } from './canvas/BlockCanvas'
 export { useBlockList } from './canvas/useBlockList'
 export type { BlockListApi } from './canvas/useBlockList'
 export { moveBlock, insertBlock, removeBlock } from './canvas/block-ops'
+export { ConfigIcon, CONFIG_ICONS } from './icons/ConfigIcon'
+export type { ConfigIconProps, ConfigIconName } from './icons/ConfigIcon'
 export type { BlockInstance, BlockComponent, BlockRegistry } from './canvas/types'
 
 // Richtext

@@ -21,6 +21,7 @@ const blockConfigs: Record<string, BlockConfig> = {
   hero: defineBlockConfig({
     name: 'hero',
     label: 'Hero',
+    icon: 'Layout',
     options: {
       align: {
         type: 'select',
@@ -33,6 +34,7 @@ const blockConfigs: Record<string, BlockConfig> = {
   feature: defineBlockConfig({
     name: 'feature',
     label: 'Feature',
+    icon: 'Cards',
     options: { emphasis: { type: 'boolean', label: 'Emphasized' } },
   }),
 }
