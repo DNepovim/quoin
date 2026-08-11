@@ -29,6 +29,8 @@ export interface RichtextCommand {
   /** Extra terms that should find this command, e.g. `h2` for Heading 2. */
   aliases: string[]
   icon: ReactNode
+  /** Destructive commands are shown in the danger colour. */
+  tone?: 'danger'
   /**
    * `range` is the text to replace — the `/query` for the slash menu, and
    * nothing for the node menu, which acts on the current selection.
@@ -149,6 +151,7 @@ export const NODE_ACTIONS: RichtextCommand[] = [
   {
     id: 'delete',
     group: 'action',
+    tone: 'danger',
     title: 'Delete',
     aliases: ['remove'],
     icon: <Trash size={ICON} />,

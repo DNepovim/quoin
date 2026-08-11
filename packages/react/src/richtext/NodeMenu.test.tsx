@@ -66,10 +66,26 @@ describe('NodeMenu', () => {
     expect(screen.getByRole('menuitem', { name: 'Heading 2' })).toHaveAttribute('tabindex', '0')
   })
 
-  it('caps its height to the space the popover reports', () => {
-    // Radix measures the available space and exposes it as a custom property;
-    // using it is what stops the menu overflowing a short editor frame.
+  it('sizes to its content rather than scrolling', () => {
+    // Capping the height made the actions sit below a scroll line, so the two
+    // commands most worth reaching were the two least visible.
     mount()
-    expect(screen.getByRole('menu').style.maxHeight).toContain('available-height')
+    const menu = screen.getByRole('menu')
+    expect(menu.style.maxHeight).toBe('')
+    expect(menu.style.overflowY).toBe('')
+  })
+
+  it('shows the destructive command in the danger colour, icon included', () => {
+    mount()
+    const remove = screen.getByRole('menuitem', { name: 'Delete' })
+    expect(remove).toHaveStyle({ color: '#b42318' })
+    expect(remove.querySelector('span')).toHaveStyle({ color: '#b42318' })
+  })
+
+  it('leaves the other commands in the default colour', () => {
+    mount()
+    expect(screen.getByRole('menuitem', { name: 'Duplicate' })).not.toHaveStyle({
+      color: '#b42318',
+    })
   })
 })

@@ -9,8 +9,6 @@ interface NodeMenuProps {
 const PANEL: React.CSSProperties = {
   zIndex: 50,
   minWidth: '12rem',
-  maxHeight: 'var(--radix-popover-content-available-height)',
-  overflowY: 'auto',
   border: '1px solid #cccccc',
   background: '#ffffff',
   boxShadow: '0 2px 8px rgba(0, 0, 0, 0.12)',
@@ -32,6 +30,9 @@ const ITEM: React.CSSProperties = {
   font: 'inherit',
   textAlign: 'left',
 }
+
+/** The established destructive colour, matching the canvas remove control. */
+const DANGER = '#b42318'
 
 const HEADING: React.CSSProperties = {
   padding: '0.375rem 0.625rem 0.25rem',
@@ -68,37 +69,52 @@ export function NodeMenu({ onRun }: NodeMenuProps) {
     ref.current?.querySelectorAll('button')[next]?.focus()
   }
 
-  const item = (command: RichtextCommand, index: number) => (
-    <button
-      key={command.id}
-      type="button"
-      role="menuitem"
-      aria-label={command.title}
-      tabIndex={index === focused ? 0 : -1}
-      onFocus={() => setFocused(index)}
-      onMouseEnter={() => setFocused(index)}
-      // mousedown, not click: by click time the editor has lost the selection
-      // the command needs to act on.
-      onMouseDown={(event) => {
-        event.preventDefault()
-        onRun(command)
-      }}
-      style={{ ...ITEM, background: index === focused ? '#eef2ec' : 'transparent' }}
-    >
-      <span style={{ display: 'inline-flex', color: '#767676' }}>{command.icon}</span>
-      {command.title}
-    </button>
-  )
+  const item = (command: RichtextCommand, index: number) => {
+    const danger = command.tone === 'danger'
+    return (
+      <button
+        key={command.id}
+        type="button"
+        role="menuitem"
+        aria-label={command.title}
+        tabIndex={index === focused ? 0 : -1}
+        onFocus={() => setFocused(index)}
+        onMouseEnter={() => setFocused(index)}
+        // mousedown, not click: by click time the editor has lost the selection
+        // the command needs to act on.
+        onMouseDown={(event) => {
+          event.preventDefault()
+          onRun(command)
+        }}
+        style={{
+          ...ITEM,
+          color: danger ? DANGER : 'inherit',
+          background: index === focused ? (danger ? '#fdf1f0' : '#eef2ec') : 'transparent',
+        }}
+      >
+        {/* The icon inherits the colour so a destructive item reads as one at a
+          glance, rather than only on reading the label. */}
+        <span style={{ display: 'inline-flex', color: danger ? DANGER : '#767676' }}>
+          {command.icon}
+        </span>
+        {command.title}
+      </button>
+    )
+  }
 
   return (
     <Popover.Content
       ref={ref}
       role="menu"
       aria-label="Block options"
-      side="bottom"
+      // Opens beside the handle rather than below it: with a horizontal side
+      // the cross axis is vertical, so Radix *shifts* the menu up or down to
+      // keep it in view instead of flipping onto a side that cannot hold it.
+      // That is what lets it size to its content without being clipped.
+      side="right"
       align="start"
       sideOffset={4}
-      collisionPadding={4}
+      collisionPadding={8}
       onKeyDown={onKeyDown}
       style={PANEL}
     >

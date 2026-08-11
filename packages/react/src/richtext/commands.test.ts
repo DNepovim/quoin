@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterCommands, RICHTEXT_COMMANDS } from './commands'
+import { filterCommands, NODE_ACTIONS, RICHTEXT_COMMANDS } from './commands'
 
 const ids = (query: string) => filterCommands(query).map((c) => c.id)
 
@@ -27,6 +27,18 @@ describe('RICHTEXT_COMMANDS', () => {
   it('offers no underline or other command Markdown cannot express', () => {
     const titles = RICHTEXT_COMMANDS.map((c) => c.title.toLowerCase())
     expect(titles).not.toContain('underline')
+  })
+})
+
+describe('NODE_ACTIONS', () => {
+  it('offers duplicate and delete', () => {
+    expect(NODE_ACTIONS.map((c) => c.id)).toEqual(['duplicate', 'delete'])
+  })
+
+  it('marks delete, and only delete, as destructive', () => {
+    // The tone is what the node menu colours; getting it onto the wrong command
+    // would mislead rather than warn.
+    expect(NODE_ACTIONS.filter((c) => c.tone === 'danger').map((c) => c.id)).toEqual(['delete'])
   })
 })
 
