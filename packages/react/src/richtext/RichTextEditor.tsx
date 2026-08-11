@@ -6,6 +6,8 @@ import { richtextExtensions } from './extensions'
 import { docToMarkdown, markdownToJSON } from './markdown'
 import { pasteHandling } from './paste'
 import { RichTextMenu } from './RichTextMenu'
+import { SlashMenu } from './SlashMenu'
+import { useSlashMenu } from './useSlashMenu'
 
 export interface RichTextEditorProps {
   value: string
@@ -68,12 +70,18 @@ export function RichTextEditor({
   // The selection as of the previous transaction — the caret position an undo
   // of the next edit should restore.
   const priorSelection = useRef<SelectionMeta>({ from: 0, to: 0 })
+  const slash = useSlashMenu()
 
   const editor = useEditor({
     // `pasteHandling` is composed here rather than inside `richtextExtensions`:
     // it needs the Markdown parser, which is built from the schema, so folding
     // it into the extension list would make those three modules circular.
-    extensions: [...richtextExtensions({ placeholder }), pasteHandling(), historyKeymap(store)],
+    extensions: [
+      ...richtextExtensions({ placeholder }),
+      pasteHandling(),
+      slash.extension,
+      historyKeymap(store),
+    ],
     content: markdownToJSON(value),
     onUpdate: ({ editor }) => {
       const markdown = docToMarkdown(editor.state.doc)
@@ -115,6 +123,15 @@ export function RichTextEditor({
     <>
       {editor ? <RichTextMenu editor={editor} /> : null}
       <EditorContent editor={editor} data-quoin-field={fieldId} />
+      {slash.session ? (
+        <SlashMenu
+          items={slash.session.items}
+          index={slash.index}
+          rect={slash.session.rect}
+          onSelect={slash.select}
+          onHover={slash.hover}
+        />
+      ) : null}
     </>
   )
 }
