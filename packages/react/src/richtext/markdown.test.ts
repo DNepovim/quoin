@@ -91,6 +91,11 @@ describe('markdownToHtml', () => {
     expect(markdownToHtml('[a](https://example.com)')).toContain('rel="noopener noreferrer"')
   })
 
+  it('does not force links to open in a new tab', () => {
+    // Where a link opens is the site's decision, and Markdown cannot express it.
+    expect(markdownToHtml('[a](https://example.com)')).not.toContain('target=')
+  })
+
   it('does not pass raw HTML through', () => {
     // The bounded schema is the sanitiser (spec §3.4): content can arrive via a
     // pull request from someone who is not the author, and the public site

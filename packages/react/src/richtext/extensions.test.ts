@@ -57,8 +57,28 @@ describe('richtextExtensions', () => {
     expect(starterKit?.options.heading.levels).toEqual([1, 2])
   })
 
+  it('passes the resolved placeholder to the editor', () => {
+    const placeholder = richtextExtensions({ placeholder: 'Describe the feature' }).find(
+      (e) => e.name === 'placeholder',
+    )
+    expect(placeholder?.options.placeholder).toBe('Describe the feature')
+  })
+
   it('configures links not to open on click inside the editor', () => {
     const link = richtextExtensions().find((e) => e.name === 'link')
     expect(link?.options.openOnClick).toBe(false)
+  })
+
+  it('wraps a selection when a URL is pasted over it', () => {
+    const link = richtextExtensions().find((e) => e.name === 'link')
+    expect(link?.options.linkOnPaste).toBe(true)
+  })
+
+  it('validates hrefs in the extension, not just the link input', () => {
+    // So pasted and migrated content goes through the same allowlist.
+    const link = richtextExtensions().find((e) => e.name === 'link')
+    const validate = link?.options.validate as ((href: string) => boolean) | undefined
+    expect(validate?.('https://example.com')).toBe(true)
+    expect(validate?.('javascript:alert(1)')).toBe(false)
   })
 })

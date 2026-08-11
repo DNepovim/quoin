@@ -1,6 +1,7 @@
 import { getSchema, type Extensions } from '@tiptap/core'
 import Image from '@tiptap/extension-image'
 import Link from '@tiptap/extension-link'
+import Placeholder from '@tiptap/extension-placeholder'
 import type { Schema } from '@tiptap/pm/model'
 import StarterKit from '@tiptap/starter-kit'
 import { isAllowedHref } from './link'
@@ -14,6 +15,8 @@ export interface RichtextExtensionOpts {
    * is a document-outline bug.
    */
   headingLevels?: HeadingLevel[]
+  /** Shown on the empty first line. Resolve it with `fieldPlaceholder()`. */
+  placeholder?: string
 }
 
 /**
@@ -47,12 +50,20 @@ export function richtextExtensions(opts: RichtextExtensionOpts = {}): Extensions
     }).configure({
       openOnClick: false,
       autolink: true,
+      // Pasting a URL over a selection wraps it rather than replacing it —
+      // expected everywhere else, and its absence is always reported as a bug.
+      linkOnPaste: true,
       validate: isAllowedHref,
-      HTMLAttributes: { rel: 'noopener noreferrer' },
+      // `configure` deep-merges, so the extension's default `target: '_blank'`
+      // survives unless it is explicitly nulled — and it would reach the
+      // published HTML. Where a link opens belongs to the site's design, not
+      // the editor's, and Markdown cannot express it either way.
+      HTMLAttributes: { rel: 'noopener noreferrer', target: null },
     }),
     // Markdown images are inline content; the extension defaults to a block
     // node, which leaves `![alt](src)` nowhere to go inside a paragraph.
     Image.configure({ inline: true }),
+    Placeholder.configure({ placeholder: opts.placeholder ?? '' }),
   ]
 }
 
