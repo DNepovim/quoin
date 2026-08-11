@@ -84,14 +84,32 @@ describe('moveHandledNode', () => {
     expect(moved(stateInItem(LIST, 1, 1), 1)).toBe('intro\n\n- alpha\n- gamma\n- beta')
   })
 
-  it('will not lift the first item out of its list', () => {
-    // Moving it up would have to mean "leave the list", which is a different
-    // operation from reordering.
-    expect(moveHandledNode(stateInItem(LIST, 1, 0), -1)).toBeNull()
+  it('carries the first item out of the list, past what precedes it', () => {
+    // Not merely out of the list: Markdown cannot keep two adjacent lists of the
+    // same type apart, so landing next to the old list would merge back into it.
+    expect(moved(stateInItem(LIST, 1, 0), -1)).toBe('- alpha\n\nintro\n\n- beta\n- gamma')
   })
 
-  it('will not push the last item out of its list', () => {
-    expect(moveHandledNode(stateInItem(LIST, 1, 2), 1)).toBeNull()
+  it('carries the last item out of the list, past what follows it', () => {
+    const doc = '- alpha\n- beta\n- gamma\n\noutro'
+    expect(moved(stateInItem(doc, 0, 2), 1)).toBe('- alpha\n- beta\n\noutro\n\n- gamma')
+  })
+
+  it('survives the round trip after leaving the list', () => {
+    // The whole point of clearing the neighbour: reparsing must not put the
+    // item back where it came from.
+    const out = moved(stateInItem(LIST, 1, 0), -1)!
+    expect(docToMarkdown(markdownToDoc(out))).toBe(out)
+  })
+
+  it('refuses to leave when there is no neighbour to clear', () => {
+    // Landing against the list it just left would merge straight back.
+    expect(moveHandledNode(stateInItem('- alpha\n- beta', 0, 0), -1)).toBeNull()
+    expect(moveHandledNode(stateInItem('- alpha\n- beta', 0, 1), 1)).toBeNull()
+  })
+
+  it('moves a one-item list as a whole rather than emptying it', () => {
+    expect(moved(stateInItem('intro\n\n- only', 1, 0), -1)).toBe('- only\n\nintro')
   })
 
   it('keeps the caret inside the item it moved', () => {
