@@ -1,3 +1,4 @@
+import { markdownToHtml } from './markdown'
 import { RichTextEditor } from './RichTextEditor'
 
 export interface RichTextField {
@@ -10,13 +11,24 @@ export interface RichTextProps {
   field: RichTextField
 }
 
-/** Renders a richtext field: a Tiptap editor in edit mode, stored HTML on the public site. */
+/**
+ * Renders a richtext field: a Tiptap editor in edit mode, the stored Markdown
+ * rendered to HTML on the public site.
+ *
+ * The public branch uses `dangerouslySetInnerHTML`, but the HTML is produced by
+ * `markdownToHtml`, which routes everything through the bounded schema — so
+ * anything the schema does not model (raw HTML included) never reaches the page.
+ */
 export function RichText({ field }: RichTextProps) {
-  const html = typeof field.value === 'string' ? field.value : ''
+  const markdown = typeof field.value === 'string' ? field.value : ''
   if (field.setValue) {
     return (
-      <RichTextEditor value={html} onChange={field.setValue} fieldId={field['data-quoin-field']} />
+      <RichTextEditor
+        value={markdown}
+        onChange={field.setValue}
+        fieldId={field['data-quoin-field']}
+      />
     )
   }
-  return <div data-quoin-richtext dangerouslySetInnerHTML={{ __html: html }} />
+  return <div data-quoin-richtext dangerouslySetInnerHTML={{ __html: markdownToHtml(markdown) }} />
 }
