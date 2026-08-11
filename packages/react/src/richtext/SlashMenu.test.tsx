@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RICHTEXT_COMMANDS } from './commands'
 import { SlashMenu } from './SlashMenu'
 
@@ -72,5 +72,38 @@ describe('SlashMenu', () => {
     mount({ rect: { left: 120, top: 200, bottom: 220 } as DOMRect })
     const menu = screen.getByRole('listbox')
     expect(menu).toHaveStyle({ position: 'fixed', left: '120px' })
+  })
+
+  describe('when the caret is near the bottom', () => {
+    const original = window.innerHeight
+    let restoreHeight: (() => void) | undefined
+
+    beforeEach(() => {
+      // jsdom reports every element as zero-height, so the measured height has
+      // to be stubbed for the flip to be reachable at all.
+      Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
+        configurable: true,
+        value: 300,
+      })
+      restoreHeight = () => Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight')
+      window.innerHeight = 400
+    })
+
+    afterEach(() => {
+      restoreHeight?.()
+      window.innerHeight = original
+    })
+
+    it('flips above the caret rather than overflowing the frame', () => {
+      mount({ rect: { left: 10, top: 340, bottom: 360 } as DOMRect })
+      const menu = screen.getByRole('listbox')
+      expect(menu.style.bottom).not.toBe('')
+      expect(menu.style.top).toBe('')
+    })
+
+    it('caps its height so it scrolls instead of being clipped', () => {
+      mount({ rect: { left: 10, top: 340, bottom: 360 } as DOMRect })
+      expect(screen.getByRole('listbox').style.maxHeight).not.toBe('')
+    })
   })
 })

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { RichtextCommand } from './commands'
+import { placeMenu, type MenuPlacement } from './placement'
 
 interface SlashMenuProps {
   items: RichtextCommand[]
@@ -11,12 +12,10 @@ interface SlashMenuProps {
   onHover: (index: number) => void
 }
 
-const MAX_HEIGHT = 18 // rem-ish cap, in px terms below
 const PANEL: React.CSSProperties = {
   position: 'fixed',
   zIndex: 50,
   minWidth: '14rem',
-  maxHeight: `${MAX_HEIGHT}rem`,
   overflowY: 'auto',
   border: '1px solid #cccccc',
   background: '#ffffff',
@@ -49,6 +48,18 @@ export function SlashMenu({ items, index, rect, onSelect, onHover }: SlashMenuPr
   const listId = useId()
   const ref = useRef<HTMLUListElement>(null)
   const reduceMotion = useReducedMotion()
+  const [placement, setPlacement] = useState<MenuPlacement | null>(null)
+
+  // Measured before paint, so the menu is never seen in the wrong place. The
+  // viewport is the editor's own document — inside the canvas that is the
+  // iframe, which clips its overflow, so a menu overhanging the last line is
+  // genuinely cut in half rather than merely scrolled past.
+  useLayoutEffect(() => {
+    const element = ref.current
+    const view = element?.ownerDocument.defaultView
+    if (!element || !view || !rect) return
+    setPlacement(placeMenu(rect, element.scrollHeight, view.innerHeight))
+  }, [rect, items.length])
 
   // Keep the highlighted item in view when the keyboard walks past the edge.
   useEffect(() => {
@@ -71,7 +82,15 @@ export function SlashMenu({ items, index, rect, onSelect, onHover }: SlashMenuPr
         animate={{ opacity: 1, y: 0 }}
         exit={reduceMotion ? undefined : { opacity: 0, y: -2 }}
         transition={{ duration: 0.15, ease: 'easeInOut' }}
-        style={{ ...PANEL, left: rect.left, top: rect.bottom + 4 }}
+        style={{
+          ...PANEL,
+          left: rect.left,
+          // Falls back to below until measured; the layout effect corrects it
+          // before the browser paints.
+          top: placement?.above ? undefined : (placement?.top ?? rect.bottom + 4),
+          bottom: placement?.above ? placement.bottom : undefined,
+          maxHeight: placement?.maxHeight,
+        }}
       >
         {items.length === 0 ? (
           <li style={{ ...OPTION, cursor: 'default', color: '#767676' }}>No blocks found</li>
