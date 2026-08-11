@@ -1,5 +1,5 @@
 import type { FieldDef } from '@quoin/core'
-import type { FieldInput, InputRegistry } from '@quoin/react'
+import type { FieldInput, InputRegistry, SetValueOpts } from '@quoin/react'
 import { useState, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import { useEditorStore } from '../store/AdminStoreContext'
@@ -25,7 +25,9 @@ export function Field({ name, def, docKey, registry }: FieldProps): ReactNode {
 
   const fieldInput: FieldInput = { ...def, name }
   const error = touched ? validateField(def, value) : undefined
-  const onChange = (next: unknown) => store.getState().setValue(docKey, name, next)
+  // Opts pass through so richtext can coalesce a typing run into one undo entry.
+  const onChange = (next: unknown, opts?: SetValueOpts) =>
+    store.getState().setValue(docKey, name, next, opts)
   const resolved = resolveInput(def, registry)
 
   return (

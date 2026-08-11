@@ -1,5 +1,12 @@
 export { createEditorStore } from './store/editor'
-export type { EditorState, EditorStore, DocState, FieldInput } from './store/editor'
+export type {
+  EditorState,
+  EditorStore,
+  DocState,
+  FieldInput,
+  SetValueOpts,
+  CommandMeta,
+} from './store/editor'
 
 export { QuoinFieldProvider, useFieldContext } from './context/FieldContext'
 export type { FieldContextValue, QuoinFieldProviderProps } from './context/FieldContext'
@@ -37,3 +44,5 @@ export type { HeadingLevel, RichtextExtensionOpts } from './richtext/extensions'
 export { docToMarkdown, htmlToMarkdown, markdownToDoc, markdownToHtml } from './richtext/markdown'
 export { migrateRichtextHtml } from './richtext/migration'
 export type { RichtextMigration } from './richtext/migration'
+export { isAllowedHref, normalizeHref } from './richtext/link'
+export { looksLikeMarkdown, sanitizePastedHtml } from './richtext/paste'

@@ -1,5 +1,5 @@
 import { fieldPlaceholder } from '@quoin/core'
-import type { FieldInput } from '@quoin/react'
+import type { FieldInput, SetValueOpts } from '@quoin/react'
 import type { ReactNode } from 'react'
 import { cn } from '../../lib/cn'
 import { BlocksInput } from './BlocksInput'
@@ -7,7 +7,7 @@ import { RichTextInput } from './RichTextInput'
 
 export interface BuiltinInputProps {
   value: unknown
-  onChange: (value: unknown) => void
+  onChange: (value: unknown, opts?: SetValueOpts) => void
   def: FieldInput
   error?: string
   docKey?: string

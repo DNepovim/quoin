@@ -3,14 +3,14 @@ import { useEffect, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import { useFieldContext } from '../context/FieldContext'
 import { createEditorStore } from '../store/editor'
-import type { FieldInput } from '../store/editor'
+import type { FieldInput, SetValueOpts } from '../store/editor'
 import { useInlineEditable } from './useInlineEditable'
 
 export interface FieldReturn {
   value: unknown
   name: string
   children?: ReactNode
-  setValue?: (value: unknown) => void
+  setValue?: (value: unknown, opts?: SetValueOpts) => void
   ref?: (el: HTMLElement | null) => void
   'data-quoin-field'?: string
   [key: string]: unknown
@@ -82,7 +82,13 @@ export function useField(def: FieldInput): FieldReturn {
   // Non-inline-text edit (image/link/select/etc): keep setValue for programmatic editing
   const editProps: FieldReturn = {
     ...base,
-    setValue: (v: unknown) => ctx.store.getState().setValue(ctx.docKey, path, v),
+    // Resolved here so every non-inline input — richtext above all — shows the
+    // same placeholder as a plain text field would.
+    placeholder: fieldPlaceholder(def),
+    // Opts pass straight through so a field that produces many rapid edits —
+    // richtext, above all — can coalesce them into one undo entry.
+    setValue: (v: unknown, opts?: SetValueOpts) =>
+      ctx.store.getState().setValue(ctx.docKey, path, v, opts),
     'data-quoin-field': `${ctx.docKey}:${ctx.blockId}:${def.name}`,
   }
   return editProps

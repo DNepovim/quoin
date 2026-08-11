@@ -1,9 +1,12 @@
+import { useFieldContext } from '../context/FieldContext'
+import type { SetValueOpts } from '../store/editor'
 import { markdownToHtml } from './markdown'
 import { RichTextEditor } from './RichTextEditor'
 
 export interface RichTextField {
   value?: unknown
-  setValue?: (value: unknown) => void
+  setValue?: (value: unknown, opts?: SetValueOpts) => void
+  placeholder?: unknown
   'data-quoin-field'?: string
 }
 
@@ -20,6 +23,8 @@ export interface RichTextProps {
  * anything the schema does not model (raw HTML included) never reaches the page.
  */
 export function RichText({ field }: RichTextProps) {
+  // Null on the public site, where there is no editor and no history.
+  const ctx = useFieldContext()
   const markdown = typeof field.value === 'string' ? field.value : ''
   if (field.setValue) {
     return (
@@ -27,6 +32,8 @@ export function RichText({ field }: RichTextProps) {
         value={markdown}
         onChange={field.setValue}
         fieldId={field['data-quoin-field']}
+        placeholder={typeof field.placeholder === 'string' ? field.placeholder : undefined}
+        store={ctx?.store}
       />
     )
   }

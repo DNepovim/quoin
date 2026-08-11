@@ -1,29 +1,120 @@
+import { Extension } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import type { EditorStore, SetValueOpts } from '../store/editor'
 import { richtextExtensions } from './extensions'
 import { docToMarkdown, markdownToJSON } from './markdown'
+import { pasteHandling } from './paste'
+import { RichTextMenu } from './RichTextMenu'
 
 export interface RichTextEditorProps {
   value: string
-  onChange: (markdown: string) => void
+  onChange: (markdown: string, opts?: SetValueOpts) => void
   fieldId?: string
+  placeholder?: string
+  /**
+   * The editor keeps no undo stack of its own — the store owns history. Without
+   * a store the editor still works, but undo is not wired up.
+   */
+  store?: EditorStore
 }
 
-export function RichTextEditor({ value, onChange, fieldId }: RichTextEditorProps) {
+interface SelectionMeta {
+  from: number
+  to: number
+}
+
+function isSelectionMeta(value: unknown): value is SelectionMeta {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as SelectionMeta).from === 'number' &&
+    typeof (value as SelectionMeta).to === 'number'
+  )
+}
+
+/**
+ * Sends undo/redo to the store instead of leaving the keys unhandled.
+ *
+ * Disabling ProseMirror's history does not make `Mod-z` free — it lets it fall
+ * through to the browser's native contenteditable undo, which rewrites the DOM
+ * behind ProseMirror's back and corrupts the document. Returning `true` is what
+ * preempts that.
+ */
+function historyKeymap(store?: EditorStore) {
+  return Extension.create({
+    name: 'quoinHistoryKeymap',
+    addKeyboardShortcuts() {
+      const run = (action: 'undo' | 'redo') => () => {
+        if (!store) return false
+        store.getState()[action]()
+        return true
+      }
+      return { 'Mod-z': run('undo'), 'Mod-Shift-z': run('redo'), 'Mod-y': run('redo') }
+    },
+  })
+}
+
+export function RichTextEditor({
+  value,
+  onChange,
+  fieldId,
+  placeholder,
+  store,
+}: RichTextEditorProps) {
+  // The last Markdown this editor emitted. Incoming values equal to it are the
+  // echo of our own edit coming back through the store and must be ignored.
+  const lastEmitted = useRef(value)
+  // The selection as of the previous transaction — the caret position an undo
+  // of the next edit should restore.
+  const priorSelection = useRef<SelectionMeta>({ from: 0, to: 0 })
+
   const editor = useEditor({
-    extensions: richtextExtensions(),
+    // `pasteHandling` is composed here rather than inside `richtextExtensions`:
+    // it needs the Markdown parser, which is built from the schema, so folding
+    // it into the extension list would make those three modules circular.
+    extensions: [...richtextExtensions({ placeholder }), pasteHandling(), historyKeymap(store)],
     content: markdownToJSON(value),
-    onUpdate: ({ editor }) => onChange(docToMarkdown(editor.state.doc)),
+    onUpdate: ({ editor }) => {
+      const markdown = docToMarkdown(editor.state.doc)
+      const after = { from: editor.state.selection.from, to: editor.state.selection.to }
+      lastEmitted.current = markdown
+      onChange(markdown, {
+        // Groups a typing run into a single undo entry. The store keeps the
+        // first `before` of a merged run, so undo lands where the run started.
+        coalesce: fieldId,
+        meta: { before: priorSelection.current, after },
+      })
+      priorSelection.current = after
+    },
   })
 
-  // Sync external value (e.g. store undo) into the editor, but never while the
-  // user is typing (focused) — avoids clobbering the selection.
   useEffect(() => {
     if (!editor) return
-    if (!editor.isFocused && docToMarkdown(editor.state.doc) !== value) {
-      editor.commands.setContent(markdownToJSON(value), false)
-    }
-  }, [editor, value])
+    if (value === lastEmitted.current) return
 
-  return <EditorContent editor={editor} data-quoin-field={fieldId} />
+    // Deliberately not gated on `!editor.isFocused`: under store-owned history
+    // an undo arrives while the user is still typing in this field, and that
+    // guard would swallow exactly the update it exists to deliver.
+    lastEmitted.current = value
+    // `false` — emitting an update here would push the undo result back onto
+    // the stack as a fresh edit.
+    editor.commands.setContent(markdownToJSON(value), false)
+
+    const meta = store?.getState().lastAppliedMeta
+    if (isSelectionMeta(meta)) {
+      // Best-effort: the store holds whole values rather than ProseMirror steps,
+      // so an offset can outlive the text it pointed at. Clamp rather than throw.
+      const size = editor.state.doc.content.size
+      const clamp = (n: number) => Math.min(Math.max(n, 0), size)
+      editor.commands.setTextSelection({ from: clamp(meta.from), to: clamp(meta.to) })
+    }
+  }, [editor, value, store])
+
+  return (
+    <>
+      {editor ? <RichTextMenu editor={editor} /> : null}
+      <EditorContent editor={editor} data-quoin-field={fieldId} />
+    </>
+  )
 }
