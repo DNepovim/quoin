@@ -1,12 +1,16 @@
 import { Extension } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { EditorStore, SetValueOpts } from '../store/editor'
 import { richtextExtensions } from './extensions'
 import { docToMarkdown, markdownToJSON } from './markdown'
+import { NodeHandle } from './NodeHandle'
+import { NodeMenu } from './NodeMenu'
+import { moveTopLevelNode } from './nodeOps'
 import { pasteHandling } from './paste'
 import { RichTextMenu } from './RichTextMenu'
 import { SlashMenu } from './SlashMenu'
+import { useNodeHandle, type HoveredNode } from './useNodeHandle'
 import { useSlashMenu } from './useSlashMenu'
 
 export interface RichTextEditorProps {
@@ -33,6 +37,27 @@ function isSelectionMeta(value: unknown): value is SelectionMeta {
     typeof (value as SelectionMeta).from === 'number' &&
     typeof (value as SelectionMeta).to === 'number'
   )
+}
+
+/**
+ * Keyboard reordering. With drag deferred (spec §5.2) this is the only way to
+ * reorder a node, so it is not an accessibility extra — it is the feature.
+ */
+function reorderKeymap() {
+  return Extension.create({
+    name: 'quoinReorder',
+    addKeyboardShortcuts() {
+      const move = (direction: -1 | 1) => () => {
+        const tr = moveTopLevelNode(this.editor.state, direction)
+        // No transaction at the ends of the document: leave the key unhandled
+        // rather than swallowing it.
+        if (!tr) return false
+        this.editor.view.dispatch(tr)
+        return true
+      }
+      return { 'Alt-Shift-ArrowUp': move(-1), 'Alt-Shift-ArrowDown': move(1) }
+    },
+  })
 }
 
 /**
@@ -71,8 +96,9 @@ export function RichTextEditor({
   // of the next edit should restore.
   const priorSelection = useRef<SelectionMeta>({ from: 0, to: 0 })
   const slash = useSlashMenu()
+  const [menuOpen, setMenuOpen] = useState(false)
 
-  const editor = useEditor({
+  const editor: ReturnType<typeof useEditor> = useEditor({
     // `pasteHandling` is composed here rather than inside `richtextExtensions`:
     // it needs the Markdown parser, which is built from the schema, so folding
     // it into the extension list would make those three modules circular.
@@ -80,6 +106,7 @@ export function RichTextEditor({
       ...richtextExtensions({ placeholder }),
       pasteHandling(),
       slash.extension,
+      reorderKeymap(),
       historyKeymap(store),
     ],
     content: markdownToJSON(value),
@@ -96,6 +123,8 @@ export function RichTextEditor({
       priorSelection.current = after
     },
   })
+
+  const node = useNodeHandle(editor)
 
   useEffect(() => {
     if (!editor) return
@@ -119,6 +148,12 @@ export function RichTextEditor({
     }
   }, [editor, value, store])
 
+  const closeMenu = () => {
+    setMenuOpen(false)
+    node.hold(false)
+    node.clear()
+  }
+
   return (
     <>
       {editor ? <RichTextMenu editor={editor} /> : null}
@@ -132,6 +167,40 @@ export function RichTextEditor({
           onHover={slash.hover}
         />
       ) : null}
+      {editor && node.hovered ? (
+        <NodeHandle
+          hovered={node.hovered}
+          open={menuOpen}
+          onKeepAlive={node.keepAlive}
+          onToggle={() => {
+            // Clicking the handle selects the node, so the menu's commands and
+            // any typing that follows act on it.
+            if (!menuOpen) editor.commands.setTextSelection(node.hovered!.pos)
+            node.hold(!menuOpen)
+            setMenuOpen(!menuOpen)
+          }}
+        />
+      ) : null}
+      {editor && menuOpen && node.hovered ? (
+        <NodeMenu
+          rect={handleRect(node.hovered)}
+          onRun={(command) => {
+            command.run(editor)
+            closeMenu()
+          }}
+          onClose={closeMenu}
+        />
+      ) : null}
     </>
   )
+}
+
+/** Where the menu hangs from: the handle, not the node. */
+function handleRect(hovered: HoveredNode): DOMRect {
+  return {
+    ...hovered.rect,
+    left: hovered.editorRect.right + 6,
+    top: hovered.rect.top,
+    bottom: hovered.rect.top + 20,
+  } as DOMRect
 }

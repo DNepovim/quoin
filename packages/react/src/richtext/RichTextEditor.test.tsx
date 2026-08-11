@@ -19,6 +19,8 @@ const fakeEditor = {
   isFocused: false,
   state: { doc: markdownToDoc(''), selection: { from: 0, to: 0 } },
   commands: { setContent: vi.fn(), setTextSelection: vi.fn() },
+  // The node-handle hook listens on the editor's DOM for hover.
+  view: { dom: document.createElement('div'), posAtCoords: vi.fn(() => null), nodeDOM: vi.fn() },
 }
 
 vi.mock('@tiptap/react', () => ({
@@ -143,6 +145,13 @@ describe('RichTextEditor', () => {
   it('installs the paste handling', () => {
     render(<RichTextEditor value="" onChange={() => {}} />)
     expect(lastOptions?.extensions?.map((e) => e.name)).toContain('quoinPaste')
+  })
+
+  it('installs the slash menu and keyboard reordering', () => {
+    render(<RichTextEditor value="" onChange={() => {}} />)
+    const names = lastOptions?.extensions?.map((e) => e.name)
+    expect(names).toContain('quoinSlash')
+    expect(names).toContain('quoinReorder')
   })
 
   it('routes undo and redo to the store', () => {
