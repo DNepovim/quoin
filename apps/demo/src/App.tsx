@@ -74,7 +74,7 @@ const seed: Record<string, string> = {
       date: '2026-07-01',
       draft: false,
       category: 'news',
-      body: '<p>The first post, edited in the admin.</p>',
+      body: 'The first post, edited in the **admin**.\n\n- richtext is stored as Markdown\n- so a diff shows the prose, not tags',
     },
     null,
     2,
