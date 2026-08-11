@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEditorStore } from './editor'
 
 const doc = () => ({ collection: 'home', data: { title: 'A' }, baseData: { title: 'A' } })
@@ -59,6 +59,127 @@ describe('editor store — undo/redo', () => {
     s().setValue('home', 'title', 'Z')
     expect(s().canRedo()).toBe(false)
     expect(s().getValue('home', 'title')).toBe('Z')
+  })
+})
+
+describe('editor store — coalescing', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  const opened = () => {
+    const store = createEditorStore()
+    store.getState().open('home', doc())
+    return store
+  }
+
+  it('merges rapid edits sharing a coalesce tag into one undo entry', () => {
+    // One entry per keystroke makes undo unusable: the user holds Cmd+Z and
+    // watches their paragraph vanish a character at a time.
+    const store = opened()
+    const s = () => store.getState()
+    s().setValue('home', 'title', 'A1', { coalesce: 'f' })
+    s().setValue('home', 'title', 'A12', { coalesce: 'f' })
+    s().setValue('home', 'title', 'A123', { coalesce: 'f' })
+    expect(s().history).toHaveLength(1)
+    expect(s().getValue('home', 'title')).toBe('A123')
+    s().undo()
+    // Back to the value before the whole run, not one character back.
+    expect(s().getValue('home', 'title')).toBe('A')
+    expect(s().canUndo()).toBe(false)
+  })
+
+  it('starts a new entry once the idle gap has passed', () => {
+    const store = opened()
+    const s = () => store.getState()
+    s().setValue('home', 'title', 'B', { coalesce: 'f' })
+    vi.advanceTimersByTime(600)
+    s().setValue('home', 'title', 'C', { coalesce: 'f' })
+    expect(s().history).toHaveLength(2)
+    s().undo()
+    expect(s().getValue('home', 'title')).toBe('B')
+  })
+
+  it('never merges across different tags', () => {
+    const store = opened()
+    const s = () => store.getState()
+    s().setValue('home', 'title', 'B', { coalesce: 'field-a' })
+    s().setValue('home', 'title', 'C', { coalesce: 'field-b' })
+    expect(s().history).toHaveLength(2)
+  })
+
+  it('never merges when no tag is given', () => {
+    // Formatting commands, node conversions and plain field edits each deserve
+    // their own entry.
+    const store = opened()
+    const s = () => store.getState()
+    s().setValue('home', 'title', 'B')
+    s().setValue('home', 'title', 'C')
+    expect(s().history).toHaveLength(2)
+  })
+
+  it('never merges across different paths', () => {
+    const store = opened()
+    const s = () => store.getState()
+    s().setValue('home', 'title', 'B', { coalesce: 'f' })
+    s().setValue('home', 'other', 'X', { coalesce: 'f' })
+    expect(s().history).toHaveLength(2)
+  })
+
+  it('does not merge onto an entry that is no longer at the tip', () => {
+    const store = opened()
+    const s = () => store.getState()
+    s().setValue('home', 'title', 'B', { coalesce: 'f' })
+    s().setValue('home', 'title', 'C', { coalesce: 'f' })
+    s().undo()
+    s().setValue('home', 'title', 'Z', { coalesce: 'f' })
+    expect(s().canRedo()).toBe(false)
+    expect(s().getValue('home', 'title')).toBe('Z')
+    s().undo()
+    expect(s().getValue('home', 'title')).toBe('A')
+  })
+})
+
+describe('editor store — command meta', () => {
+  const opened = () => {
+    const store = createEditorStore()
+    store.getState().open('home', doc())
+    return store
+  }
+
+  it('exposes the before-meta on undo and the after-meta on redo', () => {
+    // The editor stores its selection here so the caret can be restored; the
+    // store treats the value as opaque and never inspects it.
+    const store = opened()
+    const s = () => store.getState()
+    s().setValue('home', 'title', 'B', {
+      meta: { before: { from: 1, to: 1 }, after: { from: 2, to: 2 } },
+    })
+    s().undo()
+    expect(s().lastAppliedMeta).toEqual({ from: 1, to: 1 })
+    s().redo()
+    expect(s().lastAppliedMeta).toEqual({ from: 2, to: 2 })
+  })
+
+  it('clears the meta on a fresh edit', () => {
+    const store = opened()
+    const s = () => store.getState()
+    s().setValue('home', 'title', 'B', { meta: { before: 1, after: 2 } })
+    s().undo()
+    expect(s().lastAppliedMeta).toBe(1)
+    s().setValue('home', 'title', 'C')
+    expect(s().lastAppliedMeta).toBeUndefined()
+  })
+
+  it('keeps the first before-meta when merging a run', () => {
+    // Undoing a coalesced run must land the caret where the run started.
+    const store = opened()
+    const s = () => store.getState()
+    s().setValue('home', 'title', 'B', { coalesce: 'f', meta: { before: 'start', after: 'a' } })
+    s().setValue('home', 'title', 'C', { coalesce: 'f', meta: { before: 'mid', after: 'b' } })
+    s().undo()
+    expect(s().lastAppliedMeta).toBe('start')
+    s().redo()
+    expect(s().lastAppliedMeta).toBe('b')
   })
 })
 

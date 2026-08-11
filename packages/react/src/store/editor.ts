@@ -12,12 +12,38 @@ export interface DocState {
   baseData: DocumentData
 }
 
+/**
+ * Producer-defined data carried alongside a command. Opaque to the store: the
+ * richtext editor puts its selection here so the caret can be restored, and the
+ * store never inspects it — which keeps ProseMirror types out of this module.
+ */
+export interface CommandMeta {
+  before?: unknown
+  after?: unknown
+}
+
+export interface SetValueOpts {
+  /**
+   * Edits sharing a tag, a path and an idle gap collapse into one undo entry.
+   * Leave unset for anything that should always be undoable on its own, such as
+   * a formatting command or a plain field edit.
+   */
+  coalesce?: string
+  meta?: CommandMeta
+}
+
 interface Command {
   key: string
   path: string
   prev: unknown
   next: unknown
+  at: number
+  coalesce?: string
+  meta?: CommandMeta
 }
+
+/** How long a typing run stays open before the next edit starts a new entry. */
+const COALESCE_MS = 500
 
 export interface EditorState {
   documents: Record<string, DocState>
@@ -25,12 +51,18 @@ export interface EditorState {
   deletedKeys: string[]
   history: Command[]
   cursor: number
+  /**
+   * The meta of the command undo/redo just applied — `meta.before` after an
+   * undo, `meta.after` after a redo, cleared by the next edit. A field reads it
+   * to restore its selection when a store-driven value lands.
+   */
+  lastAppliedMeta: unknown
   fields: Record<string, FieldInput[]>
   open: (key: string, doc: DocState) => void
   createDoc: (key: string, doc: DocState) => void
   markDeleted: (key: string) => void
   getValue: (key: string, path: string) => unknown
-  setValue: (key: string, path: string, value: unknown) => void
+  setValue: (key: string, path: string, value: unknown, opts?: SetValueOpts) => void
   isDirty: (key: string) => boolean
   pendingKeys: () => string[]
   discard: (key: string) => void
@@ -53,6 +85,7 @@ export function createEditorStore() {
     deletedKeys: [],
     history: [],
     cursor: -1,
+    lastAppliedMeta: undefined,
     fields: {},
 
     open: (key, doc) => set((s) => ({ documents: { ...s.documents, [key]: doc } })),
@@ -73,16 +106,39 @@ export function createEditorStore() {
       return doc ? getPath(doc.data, path) : undefined
     },
 
-    setValue: (key, path, value) => {
+    setValue: (key, path, value, opts = {}) => {
       const s = get()
       const doc = s.documents[key]
       if (!doc) return
-      const command: Command = { key, path, prev: getPath(doc.data, path), next: value }
-      const history = [...s.history.slice(0, s.cursor + 1), command]
+      const at = Date.now()
+
+      // Only the entry the cursor sits on can absorb a further edit. After an
+      // undo the cursor has moved back, so a new edit truncates as usual.
+      const tip = s.cursor === s.history.length - 1 ? s.history[s.cursor] : undefined
+      const mergeable =
+        opts.coalesce !== undefined &&
+        tip !== undefined &&
+        tip.coalesce === opts.coalesce &&
+        tip.key === key &&
+        tip.path === path &&
+        at - tip.at < COALESCE_MS
+
+      // Merging rewrites the tip's `next` while keeping its `prev` and its
+      // `before` meta, so one undo returns to the state — and the caret —
+      // from before the whole run.
+      const command: Command = mergeable
+        ? { ...tip, next: value, at, meta: { ...tip.meta, after: opts.meta?.after } }
+        : { key, path, prev: getPath(doc.data, path), next: value, at, ...opts }
+
+      const history = mergeable
+        ? [...s.history.slice(0, s.cursor), command]
+        : [...s.history.slice(0, s.cursor + 1), command]
+
       set({
         documents: { ...s.documents, [key]: { ...doc, data: setPath(doc.data, path, value) } },
         history,
         cursor: history.length - 1,
+        lastAppliedMeta: undefined,
       })
     },
 
@@ -140,6 +196,7 @@ export function createEditorStore() {
       const doc = s.documents[cmd.key]
       set({
         cursor: s.cursor - 1,
+        lastAppliedMeta: cmd.meta?.before,
         documents: doc
           ? { ...s.documents, [cmd.key]: { ...doc, data: setPath(doc.data, cmd.path, cmd.prev) } }
           : s.documents,
@@ -153,6 +210,7 @@ export function createEditorStore() {
       const doc = s.documents[cmd.key]
       set({
         cursor: s.cursor + 1,
+        lastAppliedMeta: cmd.meta?.after,
         documents: doc
           ? { ...s.documents, [cmd.key]: { ...doc, data: setPath(doc.data, cmd.path, cmd.next) } }
           : s.documents,
