@@ -48,7 +48,9 @@
   outline: none;
   border: 1px solid var(--border);
   background: var(--card);
-  padding: 0.25rem 0.75rem;
+  /* Room for the node handle inside the control, so dragging along the
+     gutter still reaches the editor. */
+  padding: 0.25rem 0.75rem 0.25rem 1.75rem;
 }
 .quoin-admin .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);

@@ -41,6 +41,15 @@ p {
 .ProseMirror :is(ul, ol) {
   padding-left: 1.25rem;
 }
+/* The editor's box reaches into the block's padding so the node handle sits
+   *inside* it. Outside, dragging along the gutter fires no events on the editor
+   at all, so ProseMirror never gets to show a drop cursor. The negative margin
+   cancels the padding, leaving the text exactly where it was. */
+.ProseMirror {
+  margin-left: -1.5rem;
+  padding-left: 1.5rem;
+}
+
 /* The Placeholder extension only sets data-placeholder; showing it is the
    host's job. Floated with zero height so it never displaces the caret. */
 .ProseMirror p.is-editor-empty:first-child::before {

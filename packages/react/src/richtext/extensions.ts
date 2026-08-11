@@ -37,6 +37,9 @@ export function richtextExtensions(opts: RichtextExtensionOpts = {}): Extensions
       // gives two stacks that diverge without ever erroring.
       history: false,
       heading: { levels: opts.headingLevels ?? [2, 3] },
+      // The line shown while dragging a block. Thick enough to read as a
+      // drop target rather than a caret.
+      dropcursor: { color: '#93b685', width: 3 },
     }),
     Link.extend({
       addAttributes() {

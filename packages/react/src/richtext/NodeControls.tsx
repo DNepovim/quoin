@@ -24,8 +24,10 @@ const HANDLE_GAP = 6
 /**
  * The per-node handle and its menu: click for block options, drag to reorder.
  *
- * The handle sits in the gutter to the **left** of the node, aligned to the
- * editor's left edge rather than the text's, so it forms a straight column.
+ * The handle sits in a gutter to the **left** of the text, formed by the
+ * editor's own left padding. Inside the editor rather than beside it, so that
+ * dragging straight down the gutter still reaches the editor and ProseMirror can
+ * show a drop cursor — outside, no event ever fires on it.
  */
 export function NodeControls({
   editor,
@@ -89,7 +91,10 @@ export function NodeControls({
           style={{
             position: 'fixed',
             zIndex: 40,
-            left: hovered.editorRect.left - HANDLE_GAP - HANDLE_SIZE,
+            // Inside the editor's box, not beside it: a handle outside means
+            // dragging along the gutter never reaches the editor, so no drop
+            // cursor ever appears.
+            left: hovered.editorRect.left + HANDLE_GAP / 2,
             top: hovered.rect.top,
             width: HANDLE_SIZE,
             height: HANDLE_SIZE,
