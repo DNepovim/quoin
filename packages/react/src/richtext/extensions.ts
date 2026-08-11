@@ -1,8 +1,9 @@
-import { getSchema, type Extensions } from '@tiptap/core'
+import { Extension, getSchema, type Extensions } from '@tiptap/core'
 import Image from '@tiptap/extension-image'
 import Link from '@tiptap/extension-link'
 import Placeholder from '@tiptap/extension-placeholder'
 import type { Schema } from '@tiptap/pm/model'
+import { trailingNode } from '@tiptap/pm/trailing-node'
 import StarterKit from '@tiptap/starter-kit'
 import { isAllowedHref } from './link'
 
@@ -64,6 +65,15 @@ export function richtextExtensions(opts: RichtextExtensionOpts = {}): Extensions
     // node, which leaves `![alt](src)` nowhere to go inside a paragraph.
     Image.configure({ inline: true }),
     Placeholder.configure({ placeholder: opts.placeholder ?? '' }),
+    // Guarantees a paragraph after a trailing block node, so clicking below a
+    // code block, image or divider still gives a caret rather than leaving the
+    // end of the document unreachable.
+    Extension.create({
+      name: 'quoinTrailingNode',
+      addProseMirrorPlugins() {
+        return [trailingNode({ nodeName: 'paragraph' })]
+      },
+    }),
   ]
 }
 
