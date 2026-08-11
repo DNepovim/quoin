@@ -281,7 +281,11 @@ function SortableBlock(props: SortableBlockProps) {
   }, [selected])
 
   const style: React.CSSProperties = {
-    transform: CSS.Transform.toString(sortable.transform),
+    // Translate only. `CSS.Transform` would also emit the scaleX/scaleY that the
+    // vertical strategy derives from the size difference between the dragged
+    // block and the one it displaces — which stretches the block and its content
+    // mid-drag instead of just moving it.
+    transform: CSS.Translate.toString(sortable.transform),
     transition: sortable.transition,
     display: 'grid',
     gridTemplateColumns: props.controls ? 'auto minmax(0, 1fr)' : 'minmax(0, 1fr)',
