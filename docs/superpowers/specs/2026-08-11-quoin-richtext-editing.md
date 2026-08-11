@@ -25,30 +25,30 @@ the editor store.
 
 ### Decisions
 
-| #   | Decision                                                                       | Where  |
-| --- | ------------------------------------------------------------------------------ | ------ |
-| D1  | Stay on Tiptap; do **not** adopt Tiptap Pro                                    | §2     |
-| D2  | Store richtext as **Markdown**                                                 | §3     |
-| D3  | **Drop underline** — no Markdown representation, and it reads as a broken link | §3, §4 |
-| D4  | **Link editing** is in scope, in the default toolbar                           | §4.2   |
-| D5  | **Paste sanitisation** is in scope                                             | §4.3   |
-| D6  | Node handle ships with the **node menu only**; **drag-to-reorder is deferred** | §5     |
-| D7  | **The store owns history.** `prosemirror-history` is disabled                  | §9     |
+| #   | Decision                                                                         | Where  |
+| --- | -------------------------------------------------------------------------------- | ------ |
+| D1  | Stay on Tiptap; do **not** adopt Tiptap Pro                                      | §2     |
+| D2  | Store richtext as **Markdown**                                                   | §3     |
+| D3  | **Drop underline** — no Markdown representation, and it reads as a broken link   | §3, §4 |
+| D4  | **Link editing** is in scope, in the default toolbar                             | §4.2   |
+| D5  | **Paste sanitisation** is in scope                                               | §4.3   |
+| D6  | ~~Drag-to-reorder deferred~~ — **reinstated**; the handle drags and opens a menu | §5     |
+| D7  | **The store owns history.** `prosemirror-history` is disabled                    | §9     |
 
 ## 2. Library: stay on Tiptap
 
 The parent spec already chose Tiptap. Re-confirmed rather than re-opened, because the
 requested feature set maps onto things Tiptap gives us and Slate does not:
 
-|                        | Tiptap (ProseMirror)                                                             | Slate                                                                        |
-| ---------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Document model         | ProseMirror schema — validity enforced by the schema, not by convention          | Plain JSON tree; invalid states are reachable and must be normalised by hand |
-| Input rules (Markdown) | Built in; StarterKit already ships `# `, `- `, `1. `, `> `, ` ``` `, `**b**`     | Hand-written on every `insertText`                                           |
-| Markdown serialisation | `prosemirror-markdown` — the same schema drives parse and serialise              | Hand-written both directions                                                 |
-| Slash menu             | `@tiptap/suggestion` (same utility that powers Mention) — MIT, ships with core   | Build from scratch                                                           |
-| Selection toolbar      | `BubbleMenu` component in `@tiptap/react`                                        | Build from scratch                                                           |
-| Cost                   | Drag handle is **paid (Tiptap Pro)** — irrelevant now that drag is deferred (§5) | N/A                                                                          |
-| Already in the repo    | Yes — `@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit`                       | No                                                                           |
+|                        | Tiptap (ProseMirror)                                                           | Slate                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Document model         | ProseMirror schema — validity enforced by the schema, not by convention        | Plain JSON tree; invalid states are reachable and must be normalised by hand |
+| Input rules (Markdown) | Built in; StarterKit already ships `# `, `- `, `1. `, `> `, ` ``` `, `**b**`   | Hand-written on every `insertText`                                           |
+| Markdown serialisation | `prosemirror-markdown` — the same schema drives parse and serialise            | Hand-written both directions                                                 |
+| Slash menu             | `@tiptap/suggestion` (same utility that powers Mention) — MIT, ships with core | Build from scratch                                                           |
+| Selection toolbar      | `BubbleMenu` component in `@tiptap/react`                                      | Build from scratch                                                           |
+| Cost                   | Drag handle is **paid (Tiptap Pro)** — not used; drag is built directly (§5.2) | N/A                                                                          |
+| Already in the repo    | Yes — `@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit`                     | No                                                                           |
 
 Slate's advantage is that its document model is "just React", which makes exotic custom
 nodes easier. We do not need exotic nodes; we need a correct, schema-validated model that
@@ -194,14 +194,18 @@ styles and — worst — invisible structure that survives into the stored outpu
 A handle appears in the gutter beside the top-level node under the pointer (paragraph,
 heading, list, blockquote, code block).
 
-**Side: right of the paragraph — as requested, and there is a good reason.** Inside the
-canvas, a block already owns the **left** gutter for its control rail (move up / drag /
-move down, remove). A paragraph handle on the left would sit directly under the block's own
-handle and be ambiguous — two drag affordances, stacked, reordering different things.
-Putting node handles on the right keeps "left = block, right = node" legible. In the admin
-form (no block rail) the right side is merely consistent.
+**Side: left of the node.** This reverses an earlier decision. The handle was first
+placed on the right, reasoning that a block already owns the **left** gutter for its
+control rail and two stacked drag affordances would be ambiguous. In practice the two sit
+at clearly different depths — the block rail is outside the block's card, the node handle
+inside its padding — so they do not read as one column, and left matches where every
+comparable editor puts it. Aligned to the editor's left edge rather than the text's, so it
+forms a straight column.
 
-The handle appears on hover over its node, animated in and out per `CLAUDE.md`.
+The handle appears on hover over its node, animated in and out per `CLAUDE.md`. It must
+survive the pointer leaving the editor: it sits _outside_ the editor element, so reaching
+for it necessarily fires `mouseleave`, and without a grace period it unmounts before it can
+be clicked.
 
 ### 5.1 Click → node menu
 
@@ -218,17 +222,23 @@ slash menu uses (§6), so the two can never drift apart.
 is the accessible path, and with drag deferred it is the only way to reorder — so it is not
 optional.
 
-### 5.2 Deferred: drag to reorder
+### 5.2 Drag to reorder
 
-Dragging the handle to reorder nodes is **out of scope for now** (D6). When it is picked up:
+Dragging the handle moves the node. Built without `@tiptap/extension-drag-handle`, which is
+Tiptap Pro and requires a paid licence.
 
-- **Do not use `@tiptap/extension-drag-handle` — it is Tiptap Pro and requires a paid
-  licence.** Either vet the MIT community extension
-  (`tiptap-extension-global-drag-handle`) or, preferably, write a ProseMirror plugin: track
-  the hovered top-level node with `posAtCoords`, position the handle absolutely, and drive
-  the drag with `setNodeSelection` plus ProseMirror's native drag support.
-- The positioning half of that plugin gets written anyway for §5.1, so the incremental cost
-  when drag arrives is the drag itself, not the plumbing.
+The handle is `draggable`, and `dragstart` selects the node with a `NodeSelection` and hands
+the resulting slice to ProseMirror by setting `view.dragging = { slice, move: true }`. That
+assignment is what makes the drop _move_ the node rather than re-parse the clipboard —
+the drag begins outside the editor's DOM, so ProseMirror's own `dragstart` handler never
+runs and cannot set it. Dropping is then entirely ProseMirror's, including the drop cursor.
+
+Two things this constrains:
+
+- The handle must **not** `preventDefault` on `mousedown`, which would otherwise be the
+  natural way to preserve the editor's selection — it stops the drag from ever starting.
+- The animation cannot live on a `motion.button`: motion replaces the native drag props
+  with its own gesture handlers. It goes on a wrapper instead.
 
 ## 6. Slash commands
 

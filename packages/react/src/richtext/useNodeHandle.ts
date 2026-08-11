@@ -2,7 +2,9 @@ import type { Editor } from '@tiptap/core'
 import { useEffect, useRef, useState } from 'react'
 
 export interface HoveredNode {
-  /** Document position inside the hovered top-level node. */
+  /** Document position immediately before the node — what NodeSelection wants. */
+  nodePos: number
+  /** Document position inside the node — what a text selection wants. */
   pos: number
   /** The node's rect, in the editor document's viewport coordinates. */
   rect: DOMRect
@@ -68,6 +70,7 @@ export function useNodeHandle(editor: Editor | null): {
       if (!element) return setHovered(null)
 
       setHovered({
+        nodePos: topPos,
         pos: topPos + 1,
         rect: element.getBoundingClientRect(),
         editorRect: dom.getBoundingClientRect(),

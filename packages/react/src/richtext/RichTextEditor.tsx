@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { EditorStore, SetValueOpts } from '../store/editor'
 import { richtextExtensions } from './extensions'
 import { docToMarkdown, markdownToJSON } from './markdown'
-import { NodeHandle } from './NodeHandle'
+import { HANDLE_GAP, HANDLE_SIZE, NodeHandle } from './NodeHandle'
 import { NodeMenu } from './NodeMenu'
 import { moveTopLevelNode } from './nodeOps'
 import { pasteHandling } from './paste'
@@ -169,6 +169,7 @@ export function RichTextEditor({
       ) : null}
       {editor && node.hovered ? (
         <NodeHandle
+          editor={editor}
           hovered={node.hovered}
           open={menuOpen}
           onKeepAlive={node.keepAlive}
@@ -195,12 +196,19 @@ export function RichTextEditor({
   )
 }
 
-/** Where the menu hangs from: the handle, not the node. */
+/**
+ * Where the menu hangs from: the handle, not the node.
+ *
+ * `placeMenu` slides it back inside the viewport from here, which matters most
+ * in the canvas — the gutter is close to the frame's edge, so a menu left at
+ * this x would hang outside and be clipped.
+ */
 function handleRect(hovered: HoveredNode): DOMRect {
+  const left = hovered.editorRect.left - HANDLE_GAP - HANDLE_SIZE
   return {
     ...hovered.rect,
-    left: hovered.editorRect.right + 6,
+    left,
     top: hovered.rect.top,
-    bottom: hovered.rect.top + 20,
+    bottom: hovered.rect.top + HANDLE_SIZE,
   } as DOMRect
 }
