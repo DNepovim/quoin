@@ -64,6 +64,8 @@ export type { InvalidDocument } from './data/validatePending'
 export { BlockRegistryProvider, useBlockRegistry } from './blocks/BlockRegistryContext'
 export type { BlockRegistryProviderProps } from './blocks/BlockRegistryContext'
 export { BlocksInput } from './form/inputs/BlocksInput'
+export { BrowserChrome } from './blocks/BrowserChrome'
+export type { BrowserChromeProps } from './blocks/BrowserChrome'
 
 // Canvas styles
 export { CanvasStylesProvider, useCanvasStyles } from './blocks/CanvasStylesContext'

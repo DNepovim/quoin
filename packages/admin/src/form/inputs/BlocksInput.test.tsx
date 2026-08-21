@@ -80,6 +80,12 @@ describe('BlocksInput', () => {
     await waitFor(() => expect(names()).toHaveLength(1))
   })
 
+  it('frames the canvas as a browser window addressed to the document', () => {
+    const { container } = setup([])
+    expect(container.querySelector('[data-browser-chrome]')).toBeInTheDocument()
+    expect(screen.getByText('/home')).toBeInTheDocument()
+  })
+
   it('edits a block option from the sidebar', async () => {
     const { store } = setup([{ block: 'hero', id: 'a', options: { align: 'left' } }])
     // select the block in the sidebar, then edit its option

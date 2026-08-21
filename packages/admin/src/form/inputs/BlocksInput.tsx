@@ -4,9 +4,15 @@ import { useState, type ReactNode } from 'react'
 import { useBlockConfigs } from '../../blocks/BlockConfigContext'
 import { BlockOptionsSidebar } from '../../blocks/BlockOptionsSidebar'
 import { useBlockRegistry } from '../../blocks/BlockRegistryContext'
+import { BrowserChrome } from '../../blocks/BrowserChrome'
 import { useCanvasStyles } from '../../blocks/CanvasStylesContext'
 import { useEditorStore } from '../../store/AdminStoreContext'
 import type { BuiltinInputProps } from './builtins'
+
+/** The document's route, as the address bar shows it: `collection/slug` is already a path. */
+function docPath(docKey: string): string {
+  return `/${docKey}`
+}
 
 function newInstance(block: string): BlockInstance {
   return { block, id: crypto.randomUUID(), fields: {}, options: {} }
@@ -39,19 +45,21 @@ export function BlocksInput({ def, docKey }: BuiltinInputProps): ReactNode {
       >
         {/* no fixed height: the frame sizes itself to the blocks, and the page scrolls */}
         <div>
-          <CanvasFrame styles={styles}>
-            <BlockCanvas
-              store={store}
-              docKey={key}
-              mode="edit"
-              registry={registry}
-              blocksPath={path}
-              makeBlock={newInstance}
-              blockTypes={types}
-              selectedIndex={selectedIndex}
-              onSelect={setSelectedIndex}
-            />
-          </CanvasFrame>
+          <BrowserChrome path={docPath(key)}>
+            <CanvasFrame styles={styles}>
+              <BlockCanvas
+                store={store}
+                docKey={key}
+                mode="edit"
+                registry={registry}
+                blocksPath={path}
+                makeBlock={newInstance}
+                blockTypes={types}
+                selectedIndex={selectedIndex}
+                onSelect={setSelectedIndex}
+              />
+            </CanvasFrame>
+          </BrowserChrome>
         </div>
         <BlockOptionsSidebar
           blocks={blocks}
