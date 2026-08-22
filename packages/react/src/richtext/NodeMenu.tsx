@@ -1,9 +1,11 @@
 import * as Popover from '@radix-ui/react-popover'
 import { useRef, useState } from 'react'
 import { NODE_ACTIONS, TURN_INTO_COMMANDS, type RichtextCommand } from './commands'
+import { allowedCommands, type RichtextExtensionOpts } from './extensions'
 
 interface NodeMenuProps {
   onRun: (command: RichtextCommand) => void
+  opts?: RichtextExtensionOpts
 }
 
 const PANEL: React.CSSProperties = {
@@ -54,11 +56,13 @@ const HEADING: React.CSSProperties = {
  * whose coordinate space the anchor is measured in. Left in place, Radix flips
  * and shifts against the frame's own viewport.
  */
-export function NodeMenu({ onRun }: NodeMenuProps) {
+export function NodeMenu({ onRun, opts }: NodeMenuProps) {
   const ref = useRef<HTMLDivElement>(null)
   const [focused, setFocused] = useState(0)
 
-  const items = [...TURN_INTO_COMMANDS, ...NODE_ACTIONS]
+  // A restricted field offers fewer conversions; the actions always apply.
+  const conversions = allowedCommands(TURN_INTO_COMMANDS, opts)
+  const items = [...conversions, ...NODE_ACTIONS]
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     const delta = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
@@ -118,10 +122,14 @@ export function NodeMenu({ onRun }: NodeMenuProps) {
       onKeyDown={onKeyDown}
       style={PANEL}
     >
-      <div style={HEADING}>Turn into</div>
-      {TURN_INTO_COMMANDS.map((command, index) => item(command, index))}
-      <div style={{ borderTop: '1px solid #e5e5e5', margin: '0.25rem 0' }} />
-      {NODE_ACTIONS.map((command, index) => item(command, TURN_INTO_COMMANDS.length + index))}
+      {conversions.length > 0 ? (
+        <>
+          <div style={HEADING}>Turn into</div>
+          {conversions.map((command, index) => item(command, index))}
+          <div style={{ borderTop: '1px solid #e5e5e5', margin: '0.25rem 0' }} />
+        </>
+      ) : null}
+      {NODE_ACTIONS.map((command, index) => item(command, conversions.length + index))}
     </Popover.Content>
   )
 }

@@ -14,7 +14,27 @@ export interface BaseFieldDef {
 }
 
 export interface StringFieldDef extends BaseFieldDef {
-  type: 'text' | 'textarea' | 'richtext' | 'code'
+  type: 'text' | 'textarea' | 'code'
+}
+
+/** Marks a richtext field may use. Bounded by what Markdown can express. */
+export type RichTextMark = 'bold' | 'italic' | 'strike' | 'code' | 'link'
+
+/** Block types a richtext field may use, beyond the paragraph it always has. */
+export type RichTextNode =
+  'heading' | 'bulletList' | 'orderedList' | 'blockquote' | 'codeBlock' | 'horizontalRule' | 'image'
+
+export interface RichTextFieldDef extends BaseFieldDef {
+  type: 'richtext'
+  /**
+   * A single paragraph: Enter does not start a new block. For excerpts,
+   * captions and subtitles, which want emphasis without becoming documents.
+   */
+  inline?: boolean
+  /** Restricts the marks offered and allowed. Defaults to all of them. */
+  marks?: RichTextMark[]
+  /** Restricts the block types offered and allowed. Defaults to all of them. */
+  nodes?: RichTextNode[]
 }
 export interface NumberFieldDef extends BaseFieldDef {
   type: 'number'
@@ -68,6 +88,7 @@ export interface CustomFieldDef extends BaseFieldDef {
 
 export type FieldDef =
   | StringFieldDef
+  | RichTextFieldDef
   | NumberFieldDef
   | BooleanFieldDef
   | DateFieldDef

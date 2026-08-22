@@ -3,10 +3,12 @@ import { BubbleMenu } from '@tiptap/react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useState } from 'react'
 import { BubbleToolbar } from './BubbleToolbar'
+import type { RichtextExtensionOpts } from './extensions'
 import { LinkEditor } from './LinkEditor'
 
 interface RichTextMenuProps {
   editor: Editor
+  opts?: RichtextExtensionOpts
 }
 
 /**
@@ -16,7 +18,7 @@ interface RichTextMenuProps {
  * One bubble rather than two, so there is a single piece of positioning logic
  * to keep iframe-safe.
  */
-export function RichTextMenu({ editor }: RichTextMenuProps) {
+export function RichTextMenu({ editor, opts }: RichTextMenuProps) {
   const [editingLink, setEditingLink] = useState(false)
   const reduceMotion = useReducedMotion()
 
@@ -55,7 +57,7 @@ export function RichTextMenu({ editor }: RichTextMenuProps) {
           {editingLink ? (
             <LinkEditor editor={editor} onClose={() => setEditingLink(false)} />
           ) : (
-            <BubbleToolbar editor={editor} onLink={() => setEditingLink(true)} />
+            <BubbleToolbar editor={editor} opts={opts} onLink={() => setEditingLink(true)} />
           )}
         </motion.div>
       </AnimatePresence>

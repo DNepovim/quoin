@@ -5,6 +5,7 @@ import { NodeSelection } from '@tiptap/pm/state'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect } from 'react'
 import type { RichtextCommand } from './commands'
+import type { RichtextExtensionOpts } from './extensions'
 import { NodeMenu } from './NodeMenu'
 import type { HoveredNode } from './useNodeHandle'
 
@@ -16,6 +17,7 @@ interface NodeControlsProps {
   onRun: (command: RichtextCommand) => void
   /** Cancels the pending hide, so pointing at the handle keeps it alive. */
   onKeepAlive: () => void
+  opts?: RichtextExtensionOpts
 }
 
 const HANDLE_SIZE = 20
@@ -36,6 +38,7 @@ export function NodeControls({
   onOpenChange,
   onRun,
   onKeepAlive,
+  opts,
 }: NodeControlsProps) {
   const reduceMotion = useReducedMotion()
 
@@ -126,7 +129,7 @@ export function NodeControls({
           </Popover.Trigger>
         </motion.div>
       </AnimatePresence>
-      <NodeMenu onRun={onRun} />
+      <NodeMenu onRun={onRun} opts={opts} />
     </Popover.Root>
   )
 }

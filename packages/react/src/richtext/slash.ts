@@ -1,7 +1,8 @@
 import { Extension } from '@tiptap/core'
 import { PluginKey } from '@tiptap/pm/state'
 import Suggestion, { type SuggestionProps } from '@tiptap/suggestion'
-import { filterCommands, type RichtextCommand } from './commands'
+import { filterCommands, RICHTEXT_COMMANDS, type RichtextCommand } from './commands'
+import { allowedCommands, type RichtextExtensionOpts } from './extensions'
 
 export interface SlashSession {
   items: RichtextCommand[]
@@ -33,7 +34,7 @@ function toSession(props: SuggestionProps<RichtextCommand>): SlashSession {
  * a code block. Prose is full of `and/or`, dates and paths, and a menu that
  * opens mid-sentence is a bug rather than a feature.
  */
-export function slashSuggestion(bridge: { current: SlashBridge }) {
+export function slashSuggestion(bridge: { current: SlashBridge }, opts?: RichtextExtensionOpts) {
   return Extension.create({
     name: 'quoinSlash',
 
@@ -49,7 +50,8 @@ export function slashSuggestion(bridge: { current: SlashBridge }) {
             if ($from.parent.type.name === 'codeBlock') return false
             return $from.parent.type.isTextblock
           },
-          items: ({ query }) => filterCommands(query),
+          // A restricted field offers fewer blocks; an inline one offers none.
+          items: ({ query }) => filterCommands(query, allowedCommands(RICHTEXT_COMMANDS, opts)),
           command: ({ editor, range, props }) => props.run(editor, range),
           render: () => ({
             onStart: (props) => bridge.current.onStart(toSession(props)),

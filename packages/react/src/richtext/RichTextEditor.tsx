@@ -2,7 +2,8 @@ import { Extension } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { useEffect, useRef, useState } from 'react'
 import type { EditorStore, SetValueOpts } from '../store/editor'
-import { richtextExtensions } from './extensions'
+import { dropSelection } from './drop'
+import { richtextExtensions, type RichtextExtensionOpts } from './extensions'
 import { docToMarkdown, markdownToJSON } from './markdown'
 import { NodeControls } from './NodeControls'
 import { moveHandledNode } from './nodeOps'
@@ -12,11 +13,19 @@ import { SlashMenu } from './SlashMenu'
 import { useNodeHandle } from './useNodeHandle'
 import { useSlashMenu } from './useSlashMenu'
 
+export type RichtextRestriction = Pick<RichtextExtensionOpts, 'inline' | 'marks' | 'nodes'>
+
 export interface RichTextEditorProps {
   value: string
   onChange: (markdown: string, opts?: SetValueOpts) => void
   fieldId?: string
   placeholder?: string
+  /**
+   * What the field allows: `inline`, `marks`, `nodes`. Narrows the schema, so
+   * a restricted field cannot acquire disallowed content by paste or import
+   * either — not merely the toolbar.
+   */
+  restrict?: RichtextRestriction
   /**
    * The editor keeps no undo stack of its own — the store owns history. Without
    * a store the editor still works, but undo is not wired up.
@@ -86,6 +95,7 @@ export function RichTextEditor({
   onChange,
   fieldId,
   placeholder,
+  restrict,
   store,
 }: RichTextEditorProps) {
   // The last Markdown this editor emitted. Incoming values equal to it are the
@@ -94,7 +104,7 @@ export function RichTextEditor({
   // The selection as of the previous transaction — the caret position an undo
   // of the next edit should restore.
   const priorSelection = useRef<SelectionMeta>({ from: 0, to: 0 })
-  const slash = useSlashMenu()
+  const slash = useSlashMenu(restrict)
   const [menuOpen, setMenuOpen] = useState(false)
 
   const editor: ReturnType<typeof useEditor> = useEditor({
@@ -102,8 +112,9 @@ export function RichTextEditor({
     // it needs the Markdown parser, which is built from the schema, so folding
     // it into the extension list would make those three modules circular.
     extensions: [
-      ...richtextExtensions({ placeholder }),
+      ...richtextExtensions({ placeholder, ...restrict }),
       pasteHandling(),
+      dropSelection(),
       slash.extension,
       reorderKeymap(),
       historyKeymap(store),
@@ -155,7 +166,7 @@ export function RichTextEditor({
 
   return (
     <>
-      {editor ? <RichTextMenu editor={editor} /> : null}
+      {editor ? <RichTextMenu editor={editor} opts={restrict} /> : null}
       <EditorContent editor={editor} data-quoin-field={fieldId} />
       {slash.session ? (
         <SlashMenu
@@ -172,6 +183,7 @@ export function RichTextEditor({
           hovered={node.hovered}
           open={menuOpen}
           onKeepAlive={node.keepAlive}
+          opts={restrict}
           onOpenChange={(next) => {
             // Clicking the handle selects the node, so the menu's commands and
             // any typing that follows act on it.

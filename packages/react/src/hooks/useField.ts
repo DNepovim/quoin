@@ -85,6 +85,11 @@ export function useField(def: FieldInput): FieldReturn {
     // Resolved here so every non-inline input — richtext above all — shows the
     // same placeholder as a plain text field would.
     placeholder: fieldPlaceholder(def),
+    // What a richtext field allows; ignored by every other input.
+    restrict:
+      def.type === 'richtext'
+        ? { inline: def.inline, marks: def.marks, nodes: def.nodes }
+        : undefined,
     // Opts pass straight through so a field that produces many rapid edits —
     // richtext, above all — can coalesce them into one undo entry.
     setValue: (v: unknown, opts?: SetValueOpts) =>

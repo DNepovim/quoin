@@ -30,6 +30,14 @@ export const config = defineConfig({
           label: 'Category',
           options: ['news', 'guide', 'release'],
         },
+        excerpt: {
+          type: 'richtext',
+          label: 'Excerpt',
+          // A single paragraph with emphasis but no blocks — the case plain
+          // text cannot do and full richtext overdoes.
+          inline: true,
+          marks: ['bold', 'italic', 'link'],
+        },
         body: { type: 'richtext', label: 'Body' },
       },
     },

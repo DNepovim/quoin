@@ -28,8 +28,9 @@ beforeEach(() => {
   editor.isActive.mockReturnValue(false)
 })
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mount = (onLink = vi.fn()) => render(<BubbleToolbar editor={editor as any} onLink={onLink} />)
+const mount = (onLink = vi.fn(), opts?: Parameters<typeof BubbleToolbar>[0]['opts']) =>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  render(<BubbleToolbar editor={editor as any} opts={opts} onLink={onLink} />)
 
 describe('BubbleToolbar', () => {
   it('renders the eight default controls in order', () => {
@@ -86,6 +87,32 @@ describe('BubbleToolbar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Link' }))
     expect(onLink).toHaveBeenCalled()
     expect(chain.toggleHeading).not.toHaveBeenCalled()
+  })
+
+  it('offers only the marks the field allows', () => {
+    // Filtered out rather than disabled, so the toolbar stays honest about what
+    // the field can actually hold.
+    mount(vi.fn(), { marks: ['bold', 'link'] })
+    const labels = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))
+    expect(labels).toContain('Bold')
+    expect(labels).toContain('Link')
+    expect(labels).not.toContain('Italic')
+    expect(labels).not.toContain('Strikethrough')
+  })
+
+  it('offers only the blocks the field allows', () => {
+    mount(vi.fn(), { nodes: ['bulletList'] })
+    const labels = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))
+    expect(labels).toContain('Bullet list')
+    expect(labels).not.toContain('Heading 2')
+    expect(labels).not.toContain('Numbered list')
+  })
+
+  it('drops every block control when the field is inline', () => {
+    // One paragraph, so there is no block to convert to.
+    mount(vi.fn(), { inline: true })
+    const labels = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))
+    expect(labels).toEqual(['Bold', 'Italic', 'Strikethrough', 'Link'])
   })
 
   it('keeps exactly one button in the tab order', () => {

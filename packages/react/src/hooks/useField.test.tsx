@@ -39,6 +39,25 @@ describe('useField — edit mode', () => {
     ).toContain('title')
   })
 
+  it('exposes a richtext field’s restriction so the editor can narrow itself', () => {
+    const { wrapper } = editWrapper()
+    const { result } = renderHook(
+      () => useField({ name: 'excerpt', type: 'richtext', inline: true, marks: ['bold', 'link'] }),
+      { wrapper },
+    )
+    expect(result.current.restrict).toEqual({
+      inline: true,
+      marks: ['bold', 'link'],
+      nodes: undefined,
+    })
+  })
+
+  it('leaves the restriction undefined for other field types', () => {
+    const { wrapper } = editWrapper()
+    const { result } = renderHook(() => useField({ name: 'cta', type: 'link' }), { wrapper })
+    expect(result.current.restrict).toBeUndefined()
+  })
+
   it('spreads object value for link types (href readable)', () => {
     const { wrapper } = editWrapper()
     const { result } = renderHook(() => useField({ name: 'cta', type: 'link', label: 'CTA' }), {

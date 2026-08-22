@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import type { RichtextExtensionOpts } from './extensions'
 import { slashSuggestion, type SlashBridge, type SlashSession } from './slash'
 
 /**
@@ -8,7 +9,7 @@ import { slashSuggestion, type SlashBridge, type SlashSession } from './slash'
  * highlighted. Both a ref and state are kept: the ref is what the plugin's
  * synchronous `onKeyDown` reads, and the state is what renders.
  */
-export function useSlashMenu() {
+export function useSlashMenu(opts?: RichtextExtensionOpts) {
   const [session, setSession] = useState<SlashSession | null>(null)
   const [index, setIndex] = useState(0)
 
@@ -89,7 +90,7 @@ export function useSlashMenu() {
     },
   }
 
-  const [extension] = useState(() => slashSuggestion(bridge))
+  const [extension] = useState(() => slashSuggestion(bridge, opts))
 
   return {
     session,

@@ -13,6 +13,11 @@ export function RichTextInput({ value, onChange, def }: BuiltinInputProps): Reac
       onChange={onChange}
       fieldId={def.name}
       placeholder={fieldPlaceholder(def)}
+      restrict={
+        def.type === 'richtext'
+          ? { inline: def.inline, marks: def.marks, nodes: def.nodes }
+          : undefined
+      }
       store={store}
     />
   )

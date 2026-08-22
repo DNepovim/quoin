@@ -1,12 +1,13 @@
 import { useFieldContext } from '../context/FieldContext'
 import type { SetValueOpts } from '../store/editor'
 import { markdownToHtml } from './markdown'
-import { RichTextEditor } from './RichTextEditor'
+import { RichTextEditor, type RichtextRestriction } from './RichTextEditor'
 
 export interface RichTextField {
   value?: unknown
   setValue?: (value: unknown, opts?: SetValueOpts) => void
   placeholder?: unknown
+  restrict?: unknown
   'data-quoin-field'?: string
 }
 
@@ -33,6 +34,7 @@ export function RichText({ field }: RichTextProps) {
         onChange={field.setValue}
         fieldId={field['data-quoin-field']}
         placeholder={typeof field.placeholder === 'string' ? field.placeholder : undefined}
+        restrict={(field.restrict as RichtextRestriction | undefined) ?? undefined}
         store={ctx?.store}
       />
     )

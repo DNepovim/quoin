@@ -8,11 +8,15 @@ import {
   TextItalic,
   TextStrikethrough,
 } from '@phosphor-icons/react'
+import type { RichTextMark } from '@quoin/core'
 import type { Editor } from '@tiptap/core'
 import { useRef, useState, type ReactNode } from 'react'
+import { allowedMarks, allowedNodes, type RichtextExtensionOpts } from './extensions'
 
 interface BubbleToolbarProps {
   editor: Editor
+  /** Restriction from the field definition; omitted means everything. */
+  opts?: RichtextExtensionOpts
   /** Opens the link editor; the toolbar does not run a command for links. */
   onLink: () => void
 }
@@ -22,6 +26,10 @@ interface Control {
   icon: ReactNode
   /** Mark or node name for the active check. */
   active: string
+  /** The mark this control toggles, when it toggles one. */
+  mark?: RichTextMark
+  /** The block type this control produces, when it produces one. */
+  node?: 'heading' | 'bulletList' | 'orderedList'
   activeAttrs?: Record<string, unknown>
   run: (editor: Editor) => void
 }
@@ -35,6 +43,7 @@ const ICON = 16
 const CONTROLS: Control[] = [
   {
     label: 'Heading 2',
+    node: 'heading',
     icon: <TextHTwo size={ICON} />,
     active: 'heading',
     activeAttrs: { level: 2 },
@@ -42,6 +51,7 @@ const CONTROLS: Control[] = [
   },
   {
     label: 'Heading 3',
+    node: 'heading',
     icon: <TextHThree size={ICON} />,
     active: 'heading',
     activeAttrs: { level: 3 },
@@ -49,37 +59,48 @@ const CONTROLS: Control[] = [
   },
   {
     label: 'Bold',
+    mark: 'bold',
     icon: <TextB size={ICON} />,
     active: 'bold',
     run: (e) => e.chain().focus().toggleBold().run(),
   },
   {
     label: 'Italic',
+    mark: 'italic',
     icon: <TextItalic size={ICON} />,
     active: 'italic',
     run: (e) => e.chain().focus().toggleItalic().run(),
   },
   {
     label: 'Strikethrough',
+    mark: 'strike',
     icon: <TextStrikethrough size={ICON} />,
     active: 'strike',
     run: (e) => e.chain().focus().toggleStrike().run(),
   },
   {
     label: 'Bullet list',
+    node: 'bulletList',
     icon: <ListBullets size={ICON} />,
     active: 'bulletList',
     run: (e) => e.chain().focus().toggleBulletList().run(),
   },
   {
     label: 'Numbered list',
+    node: 'orderedList',
     icon: <ListNumbers size={ICON} />,
     active: 'orderedList',
     run: (e) => e.chain().focus().toggleOrderedList().run(),
   },
+  {
+    label: 'Link',
+    mark: 'link',
+    icon: <LinkIcon size={ICON} />,
+    active: 'link',
+    // Handled by the host, which swaps the toolbar for a URL field.
+    run: () => {},
+  },
 ]
-
-const LINK_INDEX = CONTROLS.length
 
 // Literal token values: the toolbar also renders inside the canvas iframe, where
 // the admin's Tailwind classes and CSS variables do not reach.
@@ -97,11 +118,20 @@ const BUTTON_BASE: React.CSSProperties = {
   padding: 0,
 }
 
-export function BubbleToolbar({ editor, onLink }: BubbleToolbarProps) {
+export function BubbleToolbar({ editor, opts, onLink }: BubbleToolbarProps) {
   const [focused, setFocused] = useState(0)
   const ref = useRef<HTMLDivElement>(null)
 
-  const count = CONTROLS.length + 1
+  // A restricted field offers fewer controls. Filtering here rather than only
+  // disabling them keeps the toolbar honest about what the field can hold.
+  const marks = allowedMarks(opts)
+  const controls = CONTROLS.filter((control) => {
+    if (control.mark) return marks.includes(control.mark)
+    if (control.node) return allowedNodes(opts).includes(control.node)
+    return true
+  })
+
+  const count = controls.length
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Escape') {
@@ -152,16 +182,15 @@ export function BubbleToolbar({ editor, onLink }: BubbleToolbarProps) {
       onKeyDown={onKeyDown}
       style={{ display: 'flex', alignItems: 'stretch' }}
     >
-      {CONTROLS.map((control, index) =>
+      {controls.map((control, index) =>
         button(
           index,
           control.label,
           control.icon,
           editor.isActive(control.active, control.activeAttrs),
-          () => control.run(editor),
+          () => (control.mark === 'link' ? onLink() : control.run(editor)),
         ),
       )}
-      {button(LINK_INDEX, 'Link', <LinkIcon size={ICON} />, editor.isActive('link'), onLink)}
     </div>
   )
 }
